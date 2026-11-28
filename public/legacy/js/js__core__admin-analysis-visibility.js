@@ -12,8 +12,8 @@ var __values = (this && this.__values) || function(o) {
 };
 /* =========================================================
    Login storage policy
-   Keep staff authentication for the current browser tab only.
-   A new browser session must always require a fresh login.
+   Keep the authenticated staff session until explicit logout.
+   The password is never stored.
    ========================================================= */
 var memoryStorage = (function () {
     var store = Object.create(null);
@@ -25,9 +25,10 @@ var memoryStorage = (function () {
     };
 })();
 var persistentAuthStorage = (function () {
+    var localStore = null;
     var sessionStore = null;
+    try { localStore = window.localStorage; } catch (_) { }
     try { sessionStore = window.sessionStorage; } catch (_) { }
-    try { window.localStorage.removeItem('currentTeacher'); } catch (_) { }
     function authValueWithoutPassword(value) {
         if (value == null) return value;
         try {
@@ -39,23 +40,32 @@ var persistentAuthStorage = (function () {
         } catch (_) { }
         return String(value);
     }
+    function getFrom(store, key) {
+        try { return store ? store.getItem(key) : null; } catch (_) { return null; }
+    }
+    function setIn(store, key, value) {
+        try { if (store) { store.setItem(key, value); return true; } } catch (_) { }
+        return false;
+    }
+    function removeFrom(store, key) {
+        try { if (store) store.removeItem(key); } catch (_) { }
+    }
     return {
-        getItem: function (key) {
-            try { return (sessionStore ? sessionStore.getItem(key) : null) || memoryStorage.getItem(key); } catch (_) { return memoryStorage.getItem(key); }
-        },
+        getItem: function (key) { return getFrom(localStore, key) || getFrom(sessionStore, key) || memoryStorage.getItem(key); },
         setItem: function (key, value) {
             var serialized = key === 'currentTeacher' ? authValueWithoutPassword(value) : String(value);
-            try { if (sessionStore) { sessionStore.setItem(key, serialized); return; } } catch (_) { }
-            memoryStorage.setItem(key, serialized);
+            removeFrom(localStore, key);
+            removeFrom(sessionStore, key);
+            if (!setIn(localStore, key, serialized) && !setIn(sessionStore, key, serialized)) memoryStorage.setItem(key, serialized);
         },
         removeItem: function (key) {
-            try { if (sessionStore) sessionStore.removeItem(key); } catch (_) { }
-            try { window.localStorage.removeItem(key); } catch (_) { }
+            removeFrom(localStore, key);
+            removeFrom(sessionStore, key);
             memoryStorage.removeItem(key);
         },
         clear: function () {
+            try { if (localStore) localStore.clear(); } catch (_) { }
             try { if (sessionStore) sessionStore.clear(); } catch (_) { }
-            try { window.localStorage.removeItem('currentTeacher'); } catch (_) { }
             memoryStorage.clear();
         }
     };

@@ -661,27 +661,29 @@ window.onload = async function () {
     if (currentTeacher) {
         currentTeacher = applyDataMapping(currentTeacher);
         if (window.checkMandatoryAppUpdate && !(await window.checkMandatoryAppUpdate())) return;
-        showAppScreen();
-        var canReloadCloudData = localIsAvailable() && typeof syncDataFromLocal === 'function';
-        if (canReloadCloudData) {
-            if (window.showLoadingCard) window.showLoadingCard('جارٍ تحميل بيانات الموقع من السحابة، يرجى الانتظار...');
-            if (window.setCloudLoadStatus) window.setCloudLoadStatus('تم تسجيل الدخول؛ جارٍ تحميل البيانات من السحابة.', false);
-            try {
-                await syncDataFromLocal();
-                var updatedTeacher = teachersData.find(function (t) { return t.username === currentTeacher.username; });
-                if (updatedTeacher) {
-                    currentTeacher = updatedTeacher;
-                    persistentAuthStorage.setItem('currentTeacher', JSON.stringify(currentTeacher));
-                }
-                if (window.setCloudLoadStatus) window.setCloudLoadStatus('', false);
+        if (window.showLoadingCard) window.showLoadingCard('جارٍ استعادة تسجيل الدخول وتشغيل السحابة...');
+        if (window.setCloudLoadStatus) window.setCloudLoadStatus('جارٍ تشغيل السحابة. لن يتم فتح الموقع قبل اكتمال التحميل.', false);
+        try {
+            if (!localIsAvailable() || typeof syncDataFromLocal !== 'function') throw new Error('السحابة غير متاحة.');
+            await syncDataFromLocal();
+            var updatedTeacher = teachersData.find(function (t) { return t.username === currentTeacher.username; });
+            if (updatedTeacher) {
+                currentTeacher = updatedTeacher;
+                persistentAuthStorage.setItem('currentTeacher', JSON.stringify(currentTeacher));
             }
-            catch (e) {
-                console.error('تحميل بيانات الموقع بعد تسجيل الدخول:', e);
-                if (window.setCloudLoadStatus) window.setCloudLoadStatus('تم تسجيل الدخول، لكن تعذر تحميل البيانات من السحابة. تحقق من الاتصال ثم أعد المحاولة.', true);
+            showAppScreen();
+            if (window.setCloudLoadStatus) window.setCloudLoadStatus('', false);
+        } catch (e) {
+            console.error('تعذر تشغيل السحابة أثناء استعادة الجلسة:', e);
+            if (e && e.code === 'AUTH_EXPIRED') {
+                currentTeacher = null;
+                persistentAuthStorage.removeItem('currentTeacher');
+                if (window.__MAJD_SUPABASE__ && window.__MAJD_SUPABASE__.clearSession) window.__MAJD_SUPABASE__.clearSession();
             }
-            finally {
-                if (window.hideLoadingCard) window.hideLoadingCard();
-            }
+            showLoginScreen();
+            if (window.setCloudLoadStatus) window.setCloudLoadStatus('تعذر تشغيل السحابة؛ لم يتم فتح الموقع. تحقق من الاتصال وسجّل الدخول مرة أخرى.', true);
+        } finally {
+            if (window.hideLoadingCard) window.hideLoadingCard();
         }
     }
     else {

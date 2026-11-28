@@ -6,18 +6,16 @@
   var EDGE_URL = PROJECT_URL + '/functions/v1/majd-api';
   var PUBLIC_EDGE_URL = PROJECT_URL + '/functions/v1/majd-public';
   var BOOKS_URL = PROJECT_URL + '/functions/v1/majd-books';
-  // Authentication is intentionally scoped to the current browser tab.
-  // Never restore a staff session from localStorage on a new browser session.
+  // Keep the authenticated session until the user explicitly logs out.
+  // The token is stored in both browser stores so reloads and new sessions work.
   function readSessionToken_() {
-    try {
-      localStorage.removeItem('majdSessionToken');
-      return sessionStorage.getItem('majdSessionToken') || '';
-    } catch (_) { return ''; }
+    try { return localStorage.getItem('majdSessionToken') || sessionStorage.getItem('majdSessionToken') || ''; }
+    catch (_) { return ''; }
   }
   function storeSessionToken_(token) {
     try {
+      localStorage.setItem('majdSessionToken', token || '');
       sessionStorage.setItem('majdSessionToken', token || '');
-      localStorage.removeItem('majdSessionToken');
     } catch (_) { }
   }
   function clearSessionToken_() {
@@ -314,6 +312,7 @@
     request: request,
     getSession: function () { return !!sessionToken; },
     getLastError: function () { return lastConnectionError; },
+    clearSession: function () { sessionToken = ''; clearSessionToken_(); },
     healthCheck: async function () { return request('health', {}, sessionToken); }
   };
   w.defaultTeachers = [];
@@ -380,20 +379,20 @@
       persistentAuthStorage.setItem('currentTeacher', JSON.stringify(w.currentTeacher));
       if (typeof w.checkMandatoryAppUpdate === 'function' && !(await w.checkMandatoryAppUpdate())) return;
       var ticket = ++loadGeneration;
-      w.showAppScreen();
-      showLoadingCard('جارٍ تحميل بيانات الموقع من السحابة، يرجى الانتظار...');
-      setLoadStatus('app-screen', 'تم تسجيل الدخول؛ جارٍ تحميل البيانات من السحابة.', false);
+      showLoadingCard('تم التحقق من الدخول؛ جارٍ تشغيل السحابة وتحميل البيانات...');
+      setLoadStatus('login-screen', 'جارٍ تشغيل السحابة. لن يتم فتح الموقع قبل اكتمال التحميل.', false);
       try {
         await hydrateMain();
         if (ticket !== loadGeneration || !w.currentTeacher) return;
         refreshMainViews();
-        setLoadStatus('app-screen', '', false);
+        w.showAppScreen();
+        setLoadStatus('login-screen', '', false);
         hideLoadingCard();
       } catch (e) {
         if (ticket !== loadGeneration || !w.currentTeacher) return;
         console.error('تحميل بيانات الموقع بعد الدخول:', e);
         hideLoadingCard();
-        setLoadStatus('app-screen', 'تم الدخول، لكن تعذر تحميل البيانات الآن. تحقق من الاتصال ثم أعد المحاولة.', true);
+        setLoadStatus('login-screen', 'تعذر تشغيل السحابة؛ لم يتم فتح الموقع. تحقق من الاتصال وحاول مرة أخرى.', true);
       }
     } catch (e) {
       hideLoadingCard();

@@ -11,24 +11,24 @@ test('legacy assets are externalized and modular entry is present', () => {
   assert.ok(!html.includes('function addTeacher()'));
 });
 
-test('staff login is scoped to the current browser tab only', () => {
+test('staff login persists until explicit logout and waits for cloud data', () => {
   assert.doesNotMatch(html, /keepLogin|إبقاء تسجيل الدخول/);
   const authCore = readFileSync(new URL('../public/legacy/js/js__core__admin-analysis-visibility.js', import.meta.url), 'utf8');
   const bridge = readFileSync(new URL('../public/legacy/js/inline-28.js', import.meta.url), 'utf8');
   const main = readFileSync(new URL('../public/legacy/js/js__features__main-application.js', import.meta.url), 'utf8');
-  assert.match(authCore, /window\.localStorage\.removeItem\('currentTeacher'\)/);
+  assert.match(authCore, /window\.localStorage/);
   assert.match(authCore, /window\.sessionStorage/);
-  assert.doesNotMatch(authCore, /setIn\(target, key, serialized\)/);
-  assert.match(bridge, /sessionStorage\.getItem\('majdSessionToken'\)/);
-  assert.match(bridge, /sessionStorage\.setItem\('majdSessionToken'/);
-  assert.match(bridge, /localStorage\.removeItem\('majdSessionToken'/);
-  assert.doesNotMatch(bridge, /localStorage\.getItem\('majdSessionToken'\)/);
-  assert.match(bridge, /setCloudLoadStatus/);
-  assert.match(bridge, /syncDataFromLocal = async function/);
+  assert.match(authCore, /setIn\(localStore, key, serialized\)/);
+  assert.match(bridge, /localStorage\.getItem\('majdSessionToken'\) \|\| sessionStorage\.getItem/);
+  assert.match(bridge, /localStorage\.setItem\('majdSessionToken'/);
+  assert.match(bridge, /showLoadingCard/);
+  assert.match(bridge, /await hydrateMain\(\)/);
+  assert.match(bridge, /w\.showAppScreen\(\)/);
   assert.match(main, /window\.onload = async function/);
-  assert.match(main, /تم تسجيل الدخول؛ جارٍ تحميل البيانات من السحابة/);
+  assert.match(main, /جارٍ استعادة تسجيل الدخول وتشغيل السحابة/);
   assert.match(main, /await syncDataFromLocal\(\)/);
-  assert.match(main, /window\.hideLoadingCard/);
+  assert.match(main, /showAppScreen\(\)/);
+  assert.match(main, /تعذر تشغيل السحابة؛ لم يتم فتح الموقع/);
 });
 
 test('sheikh registration only exports supported classes', () => {
