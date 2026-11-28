@@ -665,7 +665,7 @@ window.onload = async function () {
         var canReloadCloudData = localIsAvailable() && typeof syncDataFromLocal === 'function';
         if (canReloadCloudData) {
             if (window.showLoadingCard) window.showLoadingCard('جارٍ تحميل بيانات الموقع من السحابة، يرجى الانتظار...');
-            if (window.setCloudLoadStatus) window.setCloudLoadStatus('تم إبقاء تسجيل الدخول؛ جارٍ تحميل البيانات من السحابة.', false);
+            if (window.setCloudLoadStatus) window.setCloudLoadStatus('تم تسجيل الدخول؛ جارٍ تحميل البيانات من السحابة.', false);
             try {
                 await syncDataFromLocal();
                 var updatedTeacher = teachersData.find(function (t) { return t.username === currentTeacher.username; });
@@ -676,8 +676,8 @@ window.onload = async function () {
                 if (window.setCloudLoadStatus) window.setCloudLoadStatus('', false);
             }
             catch (e) {
-                console.error('تحميل بيانات الموقع بعد إبقاء تسجيل الدخول:', e);
-                if (window.setCloudLoadStatus) window.setCloudLoadStatus('تم إبقاء تسجيل الدخول، لكن تعذر تحميل البيانات من السحابة. تحقق من الاتصال ثم أعد المحاولة.', true);
+                console.error('تحميل بيانات الموقع بعد تسجيل الدخول:', e);
+                if (window.setCloudLoadStatus) window.setCloudLoadStatus('تم تسجيل الدخول، لكن تعذر تحميل البيانات من السحابة. تحقق من الاتصال ثم أعد المحاولة.', true);
             }
             finally {
                 if (window.hideLoadingCard) window.hideLoadingCard();

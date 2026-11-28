@@ -11,21 +11,22 @@ test('legacy assets are externalized and modular entry is present', () => {
   assert.ok(!html.includes('function addTeacher()'));
 });
 
-test('keep-login reloads cloud data with a visible loading state', () => {
-  assert.match(html, /checked[^>]*id="keepLogin"/);
+test('staff login is scoped to the current browser tab only', () => {
+  assert.doesNotMatch(html, /keepLogin|إبقاء تسجيل الدخول/);
   const authCore = readFileSync(new URL('../public/legacy/js/js__core__admin-analysis-visibility.js', import.meta.url), 'utf8');
   const bridge = readFileSync(new URL('../public/legacy/js/inline-28.js', import.meta.url), 'utf8');
   const main = readFileSync(new URL('../public/legacy/js/js__features__main-application.js', import.meta.url), 'utf8');
-  assert.match(authCore, /window\.localStorage/);
+  assert.match(authCore, /window\.localStorage\.removeItem\('currentTeacher'\)/);
   assert.match(authCore, /window\.sessionStorage/);
-  assert.match(authCore, /keepLogin/);
-  assert.match(authCore, /setIn\(target, key, serialized\)/);
-  assert.match(bridge, /localStorage\.getItem\('majdSessionToken'\) \|\| sessionStorage\.getItem/);
-  assert.match(bridge, /localStorage\.setItem\('majdSessionToken'/);
+  assert.doesNotMatch(authCore, /setIn\(target, key, serialized\)/);
+  assert.match(bridge, /sessionStorage\.getItem\('majdSessionToken'\)/);
+  assert.match(bridge, /sessionStorage\.setItem\('majdSessionToken'/);
+  assert.match(bridge, /localStorage\.removeItem\('majdSessionToken'/);
+  assert.doesNotMatch(bridge, /localStorage\.getItem\('majdSessionToken'\)/);
   assert.match(bridge, /setCloudLoadStatus/);
   assert.match(bridge, /syncDataFromLocal = async function/);
   assert.match(main, /window\.onload = async function/);
-  assert.match(main, /إبقاء تسجيل الدخول؛ جارٍ تحميل البيانات من السحابة/);
+  assert.match(main, /تم تسجيل الدخول؛ جارٍ تحميل البيانات من السحابة/);
   assert.match(main, /await syncDataFromLocal\(\)/);
   assert.match(main, /window\.hideLoadingCard/);
 });
