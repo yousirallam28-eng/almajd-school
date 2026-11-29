@@ -3,6 +3,9 @@ import { listWafdeenStudentNames } from "./wafdeen_names.js";
 import { createWafdeenSession, listWafdeenSessionData } from "./wafdeen_sessions.js";
 import { createWafdeenStudent, createWafdeenTeacher, listWafdeenTeachers } from "./wafdeen_admin.js";
 import { listWafdeenAccounts, listWafdeenGrades } from "./wafdeen_access.js";
+import { paginateList, MAX_ROWS_PER_COLLECTION } from "./list_page.js";
+import { needsAdminProfile, violatesDateRule } from "./date_rule.js";
+import { admin, canRead, canWrite, canUpsert } from "./access.js";
 import { authorizeApiOperation, selectAccountForLogin, sessionScopeForLoginMode, signSessionToken, verifySessionToken } from "./session_scope.js";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -23,7 +26,6 @@ const collections = new Set([
   "wafdeenTeachers", "wafdeenStudents", "wafdeenDailyRecords", "wafdeenExams", "wafdeenSettings", "wafdeenUsage",
   "wafdeenMonthlyReports", "books", "appControl", "appPresence"
 ]);
-const adminOnly = new Set(["teachers", "dailyRecordsArchive", "wafdeenTeachers", "wafdeenStudents", "wafdeenSettings", "wafdeenMonthlyReports", "books", "appControl", "appPresence"]);
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
@@ -56,9 +58,6 @@ function clean(x: any) {
 function isDeleted(r: any) {
   const v = (r?.data ?? r ?? {})._deleted;
   return v === true || v === 1 || ["true", "1", "yes"].includes(String(v ?? "").trim().toLowerCase());
-}
-function admin(a: any) {
-  return a?.account_type === "staff" && (a?.username_norm === "admin" || a?.profile?.role === "admin");
 }
 function accountView(a: any) {
   const p = clean(a.profile);
@@ -100,36 +99,6 @@ async function authenticate(token: string) {
     return null;
   }
 }
-function ownerScope(user: any, row: any) {
-  const d = row?.data ?? row ?? {};
-  const username = String(user.username || "").trim();
-  const uid = String(user.id || "").trim();
-  const cls = String(user.profile?.assignedClass || "").trim();
-  const rowClass = String(d.className ?? d.assignedClass ?? d.class ?? d.class_name ?? "").trim();
-  const owner = String(d.teacherName ?? d.teacherUsername ?? d.teacherId ?? d.teacher ?? d.studentName ?? d.studentId ?? d.username ?? "").trim();
-  return (!!cls && rowClass === cls) || owner === username || owner === uid;
-}
-function canRead(u: any, c: string, r: any) {
-  if (admin(u)) return true;
-  if (c === "appControl") return u.account_type === "staff";
-  if (c === "appPresence") return false;
-  if (u.account_type === "wafdeen_student") return c === "wafdeenDailyRecords" && ownerScope(u, r);
-  if (u.account_type === "wafdeen_teacher" || u.profile?.canWafdeen) {
-    if (c === "wafdeenStudents") return true;
-    if (c === "wafdeenTeachers") return ownerScope(u, r);
-    return c.startsWith("wafdeen") && (ownerScope(u, r) || String((r?.data ?? r)?.className || "") === "الوافدين");
-  }
-  if (adminOnly.has(c)) return false;
-  return u.account_type === "staff" && ownerScope(u, r);
-}
-function canWrite(u: any, c: string, r: any) {
-  if (admin(u)) return true;
-  if (c === "appPresence") return u.account_type === "staff";
-  if (c === "appControl") return false;
-  if (u.account_type === "wafdeen_teacher" || u.profile?.canWafdeen) return ["wafdeenDailyRecords", "wafdeenUsage", "wafdeenExams"].includes(c) && ownerScope(u, r);
-  if (u.account_type === "staff") return ["students", "dailyRecords", "shariaGrades", "notes", "payments"].includes(c) && ownerScope(u, r);
-  return false;
-}
 function validDeviceId(value: unknown) {
   const id = String(value ?? "").trim();
   return /^[A-Za-z0-9._:-]{8,160}$/.test(id) ? id : "";
@@ -170,7 +139,7 @@ async function forceAppUpdate(u: any, body: any) {
   if (error) throw error;
   return respond({ ok: true, config: data });
 }
-async function readRows(c: string, maxRows = 10000) {
+async function readRows(c: string, maxRows = MAX_ROWS_PER_COLLECTION) {
   const out: any[] = [];
   const pageSize = 1000;
   for (let from = 0; from < maxRows; from += pageSize) {
@@ -178,9 +147,10 @@ async function readRows(c: string, maxRows = 10000) {
     if (error) throw error;
     const page = data || [];
     out.push(...page);
-    if (page.length < pageSize) break;
+    if (page.length < pageSize) return out;
   }
-  return out;
+  // Fail loudly instead of returning a silently cut list.
+  throw new Error(`ROW_LIMIT_EXCEEDED:${c}`);
 }
 async function login(body: any) {
   const username = String(body.username ?? "").trim();
@@ -369,7 +339,7 @@ async function handle(req: Request) {
       if (f.op === "array-contains") return Array.isArray(v) && v.map(String).includes(String(f.value));
       return true;
     }));
-    return respond({ records: a.slice(0, Math.max(1, Math.min(Number(b.limit) || 2000, 10000))) });
+    return respond(paginateList(a, b));
   }
   if (b.op === "get") return respond({ record: await one(u, c, String(b.id ?? "")) });
   if (b.op === "upsert") {
@@ -381,7 +351,16 @@ async function handle(req: Request) {
     if (error) throw error;
     const merged = b.merge && old ? { ...old.data, ...x, id } : x;
     const safe = clean(merged);
-    if (!canWrite(u, c, { data: safe })) return respond({ error: "FORBIDDEN" }, 403);
+    if (!canUpsert(u, c, old, safe)) return respond({ error: "FORBIDDEN" }, 403);
+    if (Deno.env.get("MAJD_ENFORCE_DATE_RULE") !== "false") {
+      const zone = Deno.env.get("MAJD_TIMEZONE") || "Africa/Cairo";
+      let adminProfile: any = null;
+      if (needsAdminProfile(u, c, safe, Date.now(), zone)) {
+        const { data: adm } = await db.from("majd_accounts").select("profile").eq("account_type", "staff").eq("username_norm", "admin").maybeSingle();
+        adminProfile = adm?.profile || null;
+      }
+      if (violatesDateRule({ user: u, collection: c, mergedData: safe, adminProfile, nowMs: Date.now(), timeZone: zone })) return respond({ error: "DATE_NOT_ALLOWED" }, 403);
+    }
     const { error: e } = await db.from("majd_records").upsert({ collection: c, record_id: id, data: safe, updated_by: u.username, updated_at: new Date().toISOString() }, { onConflict: "collection,record_id" });
     if (e) throw e;
     return respond({ record: safe, saveAction: old ? "updated" : "created" });
