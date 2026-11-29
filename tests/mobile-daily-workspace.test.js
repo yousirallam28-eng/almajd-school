@@ -24,3 +24,9 @@ test('touch targets stay at least 44px and inputs 16px+', () => {
   const sizes = [...css.matchAll(/input,[^{]*select[^{]*\{[^}]*font-size: (\d+)px/g)].map((m) => Number(m[1]));
   assert.ok(sizes.length >= 1 && sizes.every((x) => x >= 16), String(sizes));
 });
+
+test('new, past and recitation pages use the same field widths (topic fields are not full width)', () => {
+  assert.ok(!/has\(#newTopicToday\)/.test(css));
+  assert.ok(!/has\(#newTopicRecited\)/.test(css));
+  assert.match(css, /has\(#behavior\)[^}]*grid-column: 1 \/ -1/);
+});
