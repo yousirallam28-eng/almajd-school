@@ -82,7 +82,7 @@ test('the authenticated Edge operation projects only studentName from Wafdeen da
   const authPosition = edgeSource.indexOf('const u = await authenticate(');
   const operationPosition = edgeSource.indexOf('if (b.op === "listWafdeenStudentNames")');
   assert.ok(authPosition >= 0 && operationPosition > authPosition, 'the operation must run only after existing token authentication');
-  const authBlock = edgeSource.slice(edgeSource.indexOf('async function authenticate('), edgeSource.indexOf('function ownerScope('));
+  const authBlock = edgeSource.slice(edgeSource.indexOf('async function authenticate('), edgeSource.indexOf('function validDeviceId('));
   assert.match(authBlock, /select\("id,username,username_norm,account_type,profile,is_active"\)/);
   assert.doesNotMatch(authBlock, /select\("\*"|password_hash|password_salt/);
   assert.ok(edgeSource.indexOf('if (b.op === "listWafdeenSessionData")') > authPosition);
