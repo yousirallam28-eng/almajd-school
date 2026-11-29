@@ -55,10 +55,20 @@
         var connectionError = new Error(networkMessage);
         connectionError.code = networkError && networkError.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK_ERROR';
         lastConnectionError = connectionError;
+        timeout && clearTimeout(timeout);
         throw connectionError;
-      } finally { if (timeout) clearTimeout(timeout); }
+      }
       var payload = {};
-      try { payload = await response.json(); } catch (_) {}
+      var bodyError = null;
+      try { payload = await response.json(); } catch (readError) {
+        if (controller && controller.signal.aborted) {
+          bodyError = new Error('انتهت مهلة الاتصال بقاعدة البيانات.');
+          bodyError.code = 'TIMEOUT';
+          lastConnectionError = bodyError;
+        }
+      }
+      if (timeout) clearTimeout(timeout);
+      if (bodyError && controller && controller.signal.aborted) throw bodyError;
       if (!response.ok) {
         var err = new Error(payload.error || ('HTTP_' + response.status));
         err.status = response.status;

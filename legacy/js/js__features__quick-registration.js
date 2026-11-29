@@ -5,7 +5,7 @@
 var QUICK_FIELDS=['newLesson','oldRevision','recitation','behavior','attendance','homework','tajweed'];
 var QUICK_LABELS={newLesson:'الجديد',oldRevision:'الماضي',recitation:'التلاوة',behavior:'السلوك',attendance:'الحضور',homework:'الواجب',tajweed:'التجويد'};
 function qesc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(m){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m];});}
-function qtoday(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function qtoday(){if(typeof window.majdCairoToday==='function')return window.majdCairoToday();var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function qteacher(){return window.currentTeacher||null;}
 function qisAdmin(){var t=qteacher();return !!t&&String(t.username||'').trim()==='admin';}
 function qowns(c){try{return typeof teacherOwnsClass_==='function'&&teacherOwnsClass_(c);}catch(e){var t=qteacher();return !!t&&(qisAdmin()||String(t.assignedClass||'')===String(c||''));}}
