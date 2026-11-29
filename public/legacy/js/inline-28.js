@@ -62,7 +62,11 @@
       if (!response.ok) {
         var err = new Error(payload.error || ('HTTP_' + response.status));
         err.status = response.status;
-        if (response.status === 401 || response.status === 403) err.code = 'AUTH_EXPIRED';
+        // Only a real session problem logs the user out. A refused save (403 with a business
+        // code such as FORBIDDEN or DATE_NOT_ALLOWED) must keep the user signed in.
+        if (response.status === 401 || (response.status === 403 && (payload.error === 'UNAUTHORIZED' || payload.error === 'SESSION_SCOPE_FORBIDDEN'))) err.code = 'AUTH_EXPIRED';
+        else if (payload.error === 'DATE_NOT_ALLOWED') err.message = 'لا يمكنك تسجيل أو تعديل رصد يوم غير اليوم الحالي. اطلب من الإدارة تفعيل صلاحية تعديل التاريخ.';
+        else if (response.status === 403 && payload.error === 'FORBIDDEN') err.message = 'ليست لديك صلاحية تعديل هذا السجل.';
         lastConnectionError = err;
         throw err;
       }
@@ -247,7 +251,16 @@
   }
   async function readAll(name) {
     var r = await request('list', { collection: name, limit: 10000 });
-    return Array.isArray(r.records) ? r.records : [];
+    var rows = Array.isArray(r.records) ? r.records.slice() : [];
+    // The server reports total/truncated. Fetch the remaining pages so nothing is cut silently.
+    var guard = 0;
+    while (r && r.truncated === true && rows.length < Number(r.total || 0) && guard++ < 50) {
+      r = await request('list', { collection: name, limit: 10000, offset: rows.length });
+      var more = Array.isArray(r.records) ? r.records : [];
+      if (!more.length) break;
+      rows = rows.concat(more);
+    }
+    return rows;
   }
   async function hydrateMain() {
     var names = ['students', 'dailyRecords', 'shariaGrades', 'notes', 'results', 'payments'];
