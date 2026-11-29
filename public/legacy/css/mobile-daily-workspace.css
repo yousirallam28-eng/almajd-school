@@ -1,0 +1,37 @@
+/* Phone layout for the daily workspace (the page after choosing a student).
+   Phone width only: desktop and tablet are unchanged. Loaded last, so it uses !important over the themes. */
+@media (max-width: 520px) {
+  html body #app-screen #daily-workspace { gap: 8px !important; }
+  html body #app-screen #daily-workspace .daily-timer-card,
+  html body #app-screen #daily-workspace .daily-scores-card { padding: 10px !important; margin: 0 0 8px !important; }
+  html body #app-screen #daily-workspace .daily-timer-head { margin: 0 0 6px !important; padding: 0 !important; }
+  html body #app-screen #daily-workspace .daily-timer-title { font-size: 1rem !important; margin: 0 !important; }
+  html body #app-screen #daily-workspace .daily-type-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; }
+  html body #app-screen #daily-workspace .daily-type-btn { min-height: 52px !important; padding: 4px !important; font-size: 13px !important; min-width: 0 !important; }
+  html body #app-screen #daily-workspace .daily-selected-timer-box { padding: 8px !important; margin: 6px 0 !important; }
+  html body #app-screen #daily-workspace .daily-timer-display { font-size: 1.6rem !important; margin: 2px 0 !important; }
+  html body #app-screen #daily-workspace .daily-manual-time-fields { gap: 6px !important; }
+  html body #app-screen #daily-workspace .daily-manual-time-field input { min-height: 48px !important; font-size: 18px !important; }
+  html body #app-screen #daily-workspace .daily-scores-title { font-size: 1.05rem !important; margin: 0 0 6px !important; padding: 0 !important; }
+  html body #app-screen #daily-workspace .daily-score-note { margin: 4px 0 !important; padding: 4px 8px !important; font-size: 12px !important; }
+  html body #app-screen #daily-workspace .daily-grade-type-selector { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; margin: 6px 0 !important; }
+  html body #app-screen #daily-workspace .daily-grade-type-btn { min-height: 48px !important; padding: 4px !important; font-size: 13px !important; min-width: 0 !important; margin: 0 !important; }
+  html body #app-screen #daily-workspace .daily-error-counters { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; margin: 6px 0 !important; }
+  html body #app-screen #daily-workspace .daily-error-counter { padding: 6px 4px !important; margin: 0 !important; min-width: 0 !important; }
+  html body #app-screen #daily-workspace .daily-error-counter .counter-label { font-size: 12px !important; text-align: center; }
+  html body #app-screen #daily-workspace .daily-error-counter .counter-value { font-size: 1.5rem !important; text-align: center; }
+  html body #app-screen #daily-workspace .daily-counter-arrows { width: 100% !important; display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 4px !important; }
+  html body #app-screen #daily-workspace .daily-counter-arrow { min-height: 44px !important; width: 100% !important; min-width: 0 !important; }
+  html body #app-screen #daily-workspace .daily-error-counter .counter-weight { font-size: 11px !important; text-align: center; }
+  html body #app-screen #daily-workspace .daily-scores-card .form-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px 8px !important; margin: 6px 0 !important; }
+  html body #app-screen #daily-workspace .daily-scores-card .form-grid .form-group { margin: 0 !important; padding: 0 !important; min-width: 0 !important; }
+  html body #app-screen #daily-workspace .daily-scores-card .form-grid .form-group:has(#newTopicToday),
+  html body #app-screen #daily-workspace .daily-scores-card .form-grid .form-group:has(#newTopicRecited),
+  html body #app-screen #daily-workspace .daily-scores-card .form-grid .form-group:has(#behavior) { grid-column: 1 / -1 !important; }
+  html body #app-screen #daily-workspace .daily-scores-card .form-grid label { font-size: 12px !important; margin: 0 0 2px !important; line-height: 1.2 !important; }
+  html body #app-screen #daily-workspace .daily-scores-card .form-grid input,
+  html body #app-screen #daily-workspace .daily-scores-card .form-grid select { min-height: 48px !important; font-size: 16px !important; }
+  html body #app-screen #daily-workspace .daily-scores-card .btn-group { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important; position: sticky; bottom: 0; z-index: 20; background: #fff; padding: 8px 0 !important; border-top: 1px solid rgba(0, 0, 0, .1); }
+  html body #app-screen #daily-workspace .daily-scores-card .btn-group .btn-save { grid-column: 1 / -1; }
+  html body #app-screen #daily-workspace .daily-scores-card .btn-group .action-btn { min-height: 50px !important; min-width: 0 !important; width: 100% !important; margin: 0 !important; font-size: 15px !important; }
+}
