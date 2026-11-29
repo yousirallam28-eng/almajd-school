@@ -151,12 +151,52 @@
   var loadingCardOverlay = null;
   var loadingCardPinned = false;
   var loadingOperationCount = 0;
+  var loadingRemoveTimer = null;
+  /* One loader for login, cloud loading, saving and deleting. Steps show only for the login flow. */
+  var LOADER_CSS = '' +
+    '@keyframes majdLoaderSpin{to{transform:rotate(360deg)}}' +
+    '@keyframes majdLoaderSpinBack{to{transform:rotate(-360deg)}}' +
+    '@keyframes majdLoaderGlow{0%,100%{box-shadow:0 0 0 0 rgba(199,162,74,.45),0 10px 40px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 18px rgba(199,162,74,0),0 10px 40px rgba(0,0,0,.35)}}' +
+    '@keyframes majdLoaderBar{0%{transform:translateX(120%)}100%{transform:translateX(-120%)}}' +
+    '@keyframes majdLoaderDot{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}' +
+    '@keyframes majdLoaderIn{from{opacity:0}to{opacity:1}}' +
+    '#majd-loading-card-overlay{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:inherit;color:#fff;background:radial-gradient(circle at 50% 38%,#17604d 0%,#0F3D33 52%,#07231d 100%);animation:majdLoaderIn .25s ease-out}' +
+    '#majd-loading-card-overlay .ml-wrap{width:min(320px,100%);text-align:center}' +
+    '#majd-loading-card-overlay .ml-emblem{position:relative;width:132px;height:132px;margin:0 auto 18px}' +
+    '#majd-loading-card-overlay .ml-ring{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#C7A24A;border-left-color:rgba(199,162,74,.35);animation:majdLoaderSpin 1.4s linear infinite}' +
+    '#majd-loading-card-overlay .ml-ring2{inset:9px;border-top-color:transparent;border-left-color:transparent;border:2px dashed rgba(55,181,139,.7);animation:majdLoaderSpinBack 6s linear infinite}' +
+    '#majd-loading-card-overlay .ml-logo{position:absolute;inset:22px;border-radius:50%;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center;animation:majdLoaderGlow 2.2s ease-in-out infinite}' +
+    '#majd-loading-card-overlay .ml-logo img{width:100%;height:100%;object-fit:cover}' +
+    '#majd-loading-card-overlay .ml-title{font-size:24px;font-weight:800;color:#E3C772;letter-spacing:.5px;margin-bottom:4px}' +
+    '#majd-loading-card-overlay .ml-text{min-height:48px;font-size:16px;font-weight:700;line-height:1.6;color:#e9f7f2}' +
+    '#majd-loading-card-overlay .ml-bar{position:relative;height:5px;margin:12px auto 0;width:78%;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}' +
+    '#majd-loading-card-overlay .ml-bar:after{content:"";position:absolute;inset:0;width:45%;border-radius:5px;background:linear-gradient(90deg,#C7A24A,#F0D98A);animation:majdLoaderBar 1.3s ease-in-out infinite}' +
+    '#majd-loading-card-overlay .ml-steps{display:flex;justify-content:center;align-items:flex-start;gap:0;margin:0 auto 14px;width:100%}' +
+    '#majd-loading-card-overlay .ml-step{flex:1;position:relative;font-size:12px;font-weight:700;color:rgba(233,247,242,.55)}' +
+    '#majd-loading-card-overlay .ml-step:before{content:"";display:block;width:14px;height:14px;margin:0 auto 6px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.35);position:relative;z-index:1}' +
+    '#majd-loading-card-overlay .ml-step:after{content:"";position:absolute;top:6px;left:50%;width:100%;height:2px;background:rgba(255,255,255,.2)}' +
+    '#majd-loading-card-overlay .ml-step:first-child:after{display:none}' +
+    '#majd-loading-card-overlay .ml-step.done{color:#E3C772}' +
+    '#majd-loading-card-overlay .ml-step.done:before{background:#C7A24A;border-color:#C7A24A}' +
+    '#majd-loading-card-overlay .ml-step.done:after,#majd-loading-card-overlay .ml-step.active:after{background:#C7A24A}' +
+    '#majd-loading-card-overlay .ml-step.active{color:#fff}' +
+    '#majd-loading-card-overlay .ml-step.active:before{background:#F0D98A;border-color:#C7A24A;animation:majdLoaderDot 1s ease-in-out infinite}' +
+    '@media (prefers-reduced-motion:reduce){#majd-loading-card-overlay *,#majd-loading-card-overlay{animation-duration:.01ms!important;animation-iteration-count:1!important}}';
+  var LOADER_STEPS = ['التحقق من الدخول', 'تحميل البيانات', 'جاهز'];
+  function loaderStepFor(message) {
+    var m = String(message || '');
+    if (/حفظ|حذف|رفع|المصروف/.test(m)) return 0;
+    if (/تحميل/.test(m)) return 2;
+    if (/التحقق/.test(m)) return 1;
+    return 0;
+  }
   function renderLoadingCard(message) {
     if (!document || !document.body) return;
+    if (loadingRemoveTimer) { clearTimeout(loadingRemoveTimer); loadingRemoveTimer = null; }
     if (!document.getElementById('majd-loading-card-style')) {
       var style = document.createElement('style');
       style.id = 'majd-loading-card-style';
-      style.textContent = '@keyframes majdLoadingSpin{to{transform:rotate(360deg)}}';
+      style.textContent = LOADER_CSS;
       document.head.appendChild(style);
     }
     if (!loadingCardOverlay) {
@@ -164,29 +204,39 @@
       overlay.id = 'majd-loading-card-overlay';
       overlay.setAttribute('role', 'status');
       overlay.setAttribute('aria-live', 'polite');
-      overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(16,28,25,.28);backdrop-filter:blur(3px);';
-      var card = document.createElement('div');
-      card.style.cssText = 'min-width:250px;max-width:calc(100vw - 40px);padding:26px 32px;border-radius:18px;background:#fff;color:#075c4c;box-shadow:0 16px 48px rgba(0,0,0,.25);text-align:center;font-size:19px;font-weight:800;border:1px solid rgba(27,138,107,.15);';
-      var spinner = document.createElement('div');
-      spinner.style.cssText = 'width:42px;height:42px;margin:0 auto 14px;border:4px solid #d9eee7;border-top-color:#087358;border-radius:50%;animation:majdLoadingSpin .8s linear infinite;';
-      var label = document.createElement('div');
-      label.id = 'majd-loading-card-text';
-      card.appendChild(spinner);
-      card.appendChild(label);
-      overlay.appendChild(card);
+      overlay.innerHTML = '<div class="ml-wrap"><div class="ml-emblem"><div class="ml-ring"></div><div class="ml-ring ml-ring2"></div><div class="ml-logo"><img alt="" src="public/almajd-logo-round.png" onerror="this.style.display=\'none\'"></div></div>' +
+        '<div class="ml-title">معهد المجد</div><div class="ml-steps" id="majd-loading-card-steps"></div><div class="ml-text" id="majd-loading-card-text"></div><div class="ml-bar"></div></div>';
       document.body.appendChild(overlay);
       loadingCardOverlay = overlay;
     }
     var label = document.getElementById('majd-loading-card-text');
     if (label) label.textContent = message || 'جارٍ التحميل...';
+    var steps = document.getElementById('majd-loading-card-steps');
+    if (steps) {
+      var step = loaderStepFor(message);
+      if (!step) { steps.style.display = 'none'; }
+      else {
+        steps.style.display = 'flex';
+        steps.innerHTML = LOADER_STEPS.map(function (name, i) { return '<div class="ml-step ' + (i + 1 < step ? 'done' : (i + 1 === step ? 'active' : '')) + '">' + name + '</div>'; }).join('');
+      }
+    }
     loadingCardOverlay.style.display = 'flex';
   }
   function removeLoadingCard() {
+    if (loadingRemoveTimer) { clearTimeout(loadingRemoveTimer); loadingRemoveTimer = null; }
     if (loadingCardOverlay) {
       loadingCardOverlay.style.display = 'none';
       if (loadingCardOverlay.parentNode) loadingCardOverlay.parentNode.removeChild(loadingCardOverlay);
       loadingCardOverlay = null;
     }
+  }
+  /* Short grace period: if another stage starts right after this one ends, the loader stays on screen with no flicker. */
+  function scheduleRemoveLoadingCard() {
+    if (loadingRemoveTimer) clearTimeout(loadingRemoveTimer);
+    loadingRemoveTimer = setTimeout(function () {
+      loadingRemoveTimer = null;
+      if (loadingOperationCount === 0 && !loadingCardPinned) removeLoadingCard();
+    }, 250);
   }
   function showLoadingCard(message) {
     loadingCardPinned = true;
@@ -198,7 +248,7 @@
       if (loadingCardOverlay) loadingCardOverlay.style.display = 'flex';
       return;
     }
-    removeLoadingCard();
+    scheduleRemoveLoadingCard();
   }
   function beginLoadingOperation(message) {
     loadingOperationCount++;
@@ -206,7 +256,7 @@
   }
   function endLoadingOperation() {
     if (loadingOperationCount > 0) loadingOperationCount--;
-    if (loadingOperationCount === 0 && !loadingCardPinned) removeLoadingCard();
+    if (loadingOperationCount === 0 && !loadingCardPinned) scheduleRemoveLoadingCard();
   }
   window.showLoadingCard = showLoadingCard;
   window.hideLoadingCard = hideLoadingCard;
@@ -291,6 +341,7 @@
     var id = 'majd-load-status-' + rootId;
     var box = document.getElementById(id);
     if (!text) { if (box && box.parentNode) box.parentNode.removeChild(box); return; }
+    if (!isError && loadingCardOverlay) { if (box && box.parentNode) box.parentNode.removeChild(box); return; }
     if (!box) {
       box = document.createElement('div'); box.id = id; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite');
       root.insertBefore(box, root.firstChild);
@@ -432,7 +483,7 @@
     var password = (document.getElementById('password') || {}).value || '';
     var btn = document.querySelector('#login-screen button[onclick*="handleLogin"]');
     if (!username.trim() || !password) return w.showMessage('login-msg', 'يرجى إدخال اسم المستخدم وكلمة المرور', 'error');
-    if (btn) { btn.disabled = true; btn.dataset.oldText = btn.innerText; btn.innerText = '⏳ جاري التحقق...'; }
+    if (btn) { btn.disabled = true; btn.dataset.oldText = btn.innerText; }
     showLoadingCard('جارٍ التحقق من بيانات الدخول...');
     var ticket = ++loadGeneration;
     try {
