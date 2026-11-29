@@ -370,6 +370,40 @@
   w.localdataWriteRecord_ = async function (c, id, data, options) { return w.MajdLocalDataAPI.writeRecord(c, id, data, options); };
   w.deletelocaldataRecord = async function (c, id) { return w.MajdLocalDataAPI.deleteRecord(c, id); };
 
+  /* ---- بوابة الدخول: لا يدخل أي معلم قبل تحميل بيانات السحابة وأسماء الطلاب ---- */
+  function studentsLoaded_() {
+    var list = Array.isArray(w.studentsData) ? w.studentsData : [];
+    return list.some(function (s) { return s && String(s.name || s.studentName || '').trim() !== ''; });
+  }
+  function purgeTeacherCaches_(exceptUser) {
+    try {
+      var keep = exceptUser ? 'majdCache:' + String(exceptUser).toLowerCase() : null;
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf('majdCache:') === 0 && k !== keep) localStorage.removeItem(k); });
+    } catch (_) { }
+  }
+  function saveTeacherCache_() {
+    try {
+      var u = w.currentTeacher && w.currentTeacher.username;
+      if (!u) return;
+      purgeTeacherCaches_(u);
+      localStorage.setItem('majdCache:' + String(u).toLowerCase(), JSON.stringify({ savedAt: Date.now(), students: w.studentsData || [] }));
+    } catch (_) { }
+  }
+  function resetSession_() {
+    sessionToken = ''; clearSessionToken_(); w.currentTeacher = null;
+    try { persistentAuthStorage.removeItem('currentTeacher'); } catch (_) { }
+    w.studentsData = []; w.dailyRecords = []; w.shariaGradesData = []; w.notesData = []; w.resultsData = [];
+    purgeTeacherCaches_(null);
+  }
+  function loadFailMessage_(e) {
+    if (e && (e.code === 'AUTH_EXPIRED' || e.status === 401 || e.status === 403)) return 'انتهت الجلسة. سجّل الدخول من جديد.';
+    if (e && e.code === 'NO_STUDENTS') return 'تعذر تحميل أسماء الطلاب من السحابة، لذلك لم يتم فتح الموقع. سجّل الدخول مرة أخرى.';
+    return 'تعذر تحميل البيانات من السحابة، لذلك لم يتم فتح الموقع. تحقق من الاتصال وسجّل الدخول مرة أخرى.';
+  }
+  async function loadCloudOrThrow_() {
+    await hydrateMain();
+    if (!studentsLoaded_()) { var e = new Error('NO_STUDENTS'); e.code = 'NO_STUDENTS'; throw e; }
+  }
   w.handleLogin = async function () {
     var username = (document.getElementById('username') || {}).value || '';
     var password = (document.getElementById('password') || {}).value || '';
@@ -377,29 +411,30 @@
     if (!username.trim() || !password) return w.showMessage('login-msg', 'يرجى إدخال اسم المستخدم وكلمة المرور', 'error');
     if (btn) { btn.disabled = true; btn.dataset.oldText = btn.innerText; btn.innerText = '⏳ جاري التحقق...'; }
     showLoadingCard('جارٍ التحقق من بيانات الدخول...');
+    var ticket = ++loadGeneration;
     try {
-      w.currentTeacher = await doLogin(username.trim(), password, 'staff');
-      persistentAuthStorage.setItem('currentTeacher', JSON.stringify(w.currentTeacher));
-      if (typeof w.checkMandatoryAppUpdate === 'function' && !(await w.checkMandatoryAppUpdate())) return;
-      var ticket = ++loadGeneration;
-      w.showAppScreen();
-      showLoadingCard('جارٍ تحميل بيانات الموقع من السحابة، يرجى الانتظار...');
-      setLoadStatus('app-screen', 'تم تسجيل الدخول؛ جارٍ تحميل البيانات من السحابة.', false);
-      try {
-        await hydrateMain();
-        if (ticket !== loadGeneration || !w.currentTeacher) return;
-        refreshMainViews();
-        setLoadStatus('app-screen', '', false);
-        hideLoadingCard();
-      } catch (e) {
-        if (ticket !== loadGeneration || !w.currentTeacher) return;
-        console.error('تحميل بيانات الموقع بعد الدخول:', e);
-        hideLoadingCard();
-        setLoadStatus('app-screen', 'تم الدخول، لكن تعذر تحميل البيانات الآن. تحقق من الاتصال ثم أعد المحاولة.', true);
+      var teacher = await doLogin(username.trim(), password, 'staff');
+      w.currentTeacher = teacher;
+      showLoadingCard('جارٍ تحميل بيانات الموقع وأسماء الطلاب من السحابة، يرجى الانتظار...');
+      try { await loadCloudOrThrow_(); }
+      catch (loadError) {
+        if (ticket !== loadGeneration) return;
+        console.error('تحميل بيانات الموقع بعد الدخول:', loadError);
+        resetSession_(); hideLoadingCard();
+        w.showMessage('login-msg', loadFailMessage_(loadError), 'error');
+        return;
       }
+      if (ticket !== loadGeneration || !w.currentTeacher) return;
+      persistentAuthStorage.setItem('currentTeacher', JSON.stringify(w.currentTeacher));
+      saveTeacherCache_();
+      if (typeof w.checkMandatoryAppUpdate === 'function' && !(await w.checkMandatoryAppUpdate())) { hideLoadingCard(); return; }
+      w.showAppScreen();
+      refreshMainViews();
+      setLoadStatus('app-screen', '', false);
+      hideLoadingCard();
     } catch (e) {
       hideLoadingCard();
-      sessionToken = '';
+      resetSession_();
       w.showMessage('login-msg', e.status === 401 ? 'اسم المستخدم أو كلمة المرور غير صحيحة' : (e.message || 'تعذر الاتصال بالخادم. حاول مرة أخرى.'), 'error');
     } finally { if (btn) { btn.disabled = false; btn.innerText = btn.dataset.oldText || 'تسجيل الدخول'; } }
   };
@@ -409,9 +444,30 @@
     loadGeneration++;
     hideLoadingCard();
       sessionToken = ''; clearSessionToken_(); w.currentTeacher = null;
-    persistentAuthStorage.removeItem('currentTeacher');
+    persistentAuthStorage.removeItem('currentTeacher'); purgeTeacherCaches_(null);
     w.showLoginScreen();
   };
   w.MajdLocalDataAPI.flushLocalRenderQueue = function () { return Promise.resolve(true); };
   w.MajdLocalDataAPI.isConnected = function () { return !!sessionToken; };
+
+  /* عند فتح الموقع بجلسة محفوظة: لا تُفتح الشاشة إلا بعد نجاح تحميل السحابة وأسماء الطلاب */
+  var origOnload_ = w.onload;
+  w.onload = async function (ev) {
+    var failMsg = '';
+    if (w.currentTeacher) {
+      try { var appEl = document.getElementById('app-screen'); if (appEl) appEl.classList.add('hidden'); } catch (_) { }
+      showLoadingCard('جارٍ التحقق من الجلسة وتحميل أسماء الطلاب من السحابة...');
+      if (!sessionToken) failMsg = 'انتهت الجلسة. سجّل الدخول من جديد.';
+      else {
+        try { await loadCloudOrThrow_(); saveTeacherCache_(); }
+        catch (e) { console.error('تحميل بيانات الجلسة المحفوظة:', e); failMsg = loadFailMessage_(e); }
+      }
+      if (failMsg) resetSession_();
+      hideLoadingCard();
+    }
+    var result = typeof origOnload_ === 'function' ? await origOnload_.call(w, ev) : undefined;
+    if (failMsg && typeof w.showMessage === 'function') w.showMessage('login-msg', failMsg, 'error');
+    return result;
+  };
 })(window);
+
