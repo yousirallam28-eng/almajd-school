@@ -769,7 +769,7 @@ function exportSheetaAllClassesExcel() {
 }
 function initCurrentDate() {
     var tzoffset = (new Date()).getTimezoneOffset() * 60000;
-    var localISOTime = (new Date(Date.now() - tzoffset)).toISOString().slice(0, 10);
+    var localISOTime = (typeof window.majdCairoToday === 'function') ? window.majdCairoToday() : (new Date(Date.now() - tzoffset)).toISOString().slice(0, 10);
     document.getElementById('recordDate').value = localISOTime;
     document.getElementById('attendanceEndDate').value = localISOTime;
     if (document.getElementById('statusDate'))
