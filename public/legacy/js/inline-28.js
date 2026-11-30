@@ -181,6 +181,7 @@
     '#majd-loading-card-overlay .ml-step.done:after,#majd-loading-card-overlay .ml-step.active:after{background:#C7A24A}' +
     '#majd-loading-card-overlay .ml-step.active{color:#fff}' +
     '#majd-loading-card-overlay .ml-step.active:before{background:#F0D98A;border-color:#C7A24A;animation:majdLoaderDot 1s ease-in-out infinite}' +
+    'html.majd-restoring #main-menu-handle,html.majd-restoring #main-menu-drawer,html.majd-restoring #menu-overlay,html.majd-loading #main-menu-handle,html.majd-loading #main-menu-drawer,html.majd-loading #menu-overlay{visibility:hidden!important}' +
     '#majd-loading-card-overlay.ml-out{opacity:0;transform:scale(1.04);pointer-events:none;transition:opacity .45s ease,transform .45s ease}' +
     '@media (prefers-reduced-motion:reduce){#majd-loading-card-overlay.ml-out{transform:none;transition:opacity .15s linear}}' +
     '@media (prefers-reduced-motion:reduce){#majd-loading-card-overlay *,#majd-loading-card-overlay{animation-duration:.01ms!important;animation-iteration-count:1!important}}';
@@ -223,6 +224,7 @@
       }
     }
     loadingCardOverlay.style.display = 'flex';
+    try { document.documentElement.classList.add('majd-loading'); } catch (_) { }
   }
   function removeLoadingCard() {
     if (loadingRemoveTimer) { clearTimeout(loadingRemoveTimer); loadingRemoveTimer = null; }
@@ -232,7 +234,11 @@
       loadingCardOverlay = null;
       Array.prototype.forEach.call(leaving.querySelectorAll('[id]'), function (el) { el.removeAttribute('id'); });
       leaving.classList.add('ml-out');
-      setTimeout(function () { if (leaving.parentNode) leaving.parentNode.removeChild(leaving); }, 520);
+      setTimeout(function () {
+        if (leaving.parentNode) leaving.parentNode.removeChild(leaving);
+        /* side menu stays hidden for the whole time a loader is on screen, fade-out included */
+        if (!loadingCardOverlay) { try { document.documentElement.classList.remove('majd-loading'); } catch (_) { } }
+      }, 520);
     }
   }
   /* Short grace period: if another stage starts right after this one ends, the loader stays on screen with no flicker. */
