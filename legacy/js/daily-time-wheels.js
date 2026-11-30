@@ -13,7 +13,7 @@
     '.dtw-box:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(#fff 0,rgba(255,255,255,0) 32%,rgba(255,255,255,0) 68%,#fff 100%)}',
     '.dtw-wheel{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding:' + ITEM + 'px 0;box-sizing:border-box;outline:none}',
     '.dtw-wheel::-webkit-scrollbar{display:none}',
-    '.dtw-item{height:' + ITEM + 'px;line-height:' + ITEM + 'px;scroll-snap-align:center;scroll-snap-stop:always;font-size:20px;font-weight:700;color:#98aca5;user-select:none;-webkit-user-select:none;cursor:pointer}',
+    '.dtw-item{height:' + ITEM + 'px;line-height:' + ITEM + 'px;scroll-snap-align:center;font-size:20px;font-weight:700;color:#98aca5;user-select:none;-webkit-user-select:none;cursor:pointer}',
     '.dtw-item.sel{color:#0F3D33;font-size:26px;font-weight:900}',
     '.dtw.dtw-invalid .dtw-box{border-color:#c95b52}',
     '.daily-manual-time-fields.has-wheels{display:none!important}',
@@ -23,6 +23,40 @@
   var syncing = false;
   var lastUser = 0;
   var retry = null;
+  var actx = null, lastTick = 0;
+
+  /* soft alarm-picker tick, generated with WebAudio (no files). Audio is unlocked only by the user's own touch; nothing plays at load. */
+  function unlockAudio() {
+    try {
+      var AC = w.AudioContext || w.webkitAudioContext; if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === 'suspended') actx.resume();
+    } catch (e) {}
+  }
+  function tick() {
+    try {
+      if (!actx || actx.state !== 'running') return;
+      var now = actx.currentTime, t = Date.now();
+      if (t - lastTick < 22) return; lastTick = t;
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(1500, now); o.frequency.exponentialRampToValueAtTime(700, now + 0.022);
+      g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.06, now + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+      o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now + 0.035);
+    } catch (e) {}
+  }
+  /* quick animated scroll for taps / arrow keys (native smooth scroll is slow) */
+  function fastScroll(el, to) {
+    var from = el.scrollTop, dur = 140, t0 = null;
+    if (w.matchMedia && w.matchMedia('(prefers-reduced-motion:reduce)').matches) { el.scrollTop = to; return; }
+    el.style.scrollSnapType = 'none';
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var k = Math.min(1, (ts - t0) / dur); k = 1 - Math.pow(1 - k, 3);
+      el.scrollTop = from + (to - from) * k;
+      if (k < 1) w.requestAnimationFrame(step); else el.style.scrollSnapType = '';
+    }
+    w.requestAnimationFrame(step);
+  }
 
   function pad(n) { return String(n).length < 2 ? '0' + n : String(n); }
 
@@ -40,15 +74,16 @@
       if (syncing) return;
       lastUser = Date.now();
       var i = Math.max(0, Math.min(max, Math.round(wheel.scrollTop / ITEM)));
-      if (i !== obj.idx) { mark(obj, i); commit(); }
+      if (i !== obj.idx) { mark(obj, i); commit(); tick(); }
     }, { passive: true });
+    ['touchstart', 'pointerdown', 'mousedown'].forEach(function (ev) { wheel.addEventListener(ev, unlockAudio, { passive: true }); });
     wheel.addEventListener('click', function (e) {
       var t = e.target; if (!t || !t.classList || !t.classList.contains('dtw-item')) return;
-      wheel.scrollTo({ top: Number(t.getAttribute('data-v')) * ITEM, behavior: 'smooth' });
+      unlockAudio(); fastScroll(wheel, Number(t.getAttribute('data-v')) * ITEM);
     });
     wheel.addEventListener('keydown', function (e) {
       var d = e.key === 'ArrowDown' ? 1 : (e.key === 'ArrowUp' ? -1 : 0); if (!d) return;
-      e.preventDefault(); wheel.scrollTo({ top: Math.max(0, Math.min(max, obj.idx + d)) * ITEM, behavior: 'smooth' });
+      e.preventDefault(); unlockAudio(); fastScroll(wheel, Math.max(0, Math.min(max, obj.idx + d)) * ITEM);
     });
     return obj;
   }
