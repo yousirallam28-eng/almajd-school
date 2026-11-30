@@ -27,3 +27,9 @@ for (const f of ['legacy/js/inline-28.js', 'public/legacy/js/inline-28.js']) {
 test('both copies of inline-28.js are identical', () => {
   assert.equal(readFileSync(new URL('../legacy/js/inline-28.js', import.meta.url), 'utf8'), readFileSync(new URL('../public/legacy/js/inline-28.js', import.meta.url), 'utf8'));
 });
+
+test('loader sits above the floating menu button (same top z-index as the button)', () => {
+  const src = readFileSync(new URL('../legacy/js/inline-28.js', import.meta.url), 'utf8');
+  assert.match(src, /#majd-loading-card-overlay\{position:fixed;inset:0;z-index:2147483647;/);
+  assert.ok(!src.includes(':has(#majd-loading-card-overlay)'));
+});
