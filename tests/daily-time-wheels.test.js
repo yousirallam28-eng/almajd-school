@@ -38,3 +38,13 @@ test('tick sound: WebAudio only, unlocked by user touch, no sound at load; faste
   assert.ok(!/scroll-snap-stop:always/.test(src), 'fast flicks must not stop at every item');
   assert.ok(!/behavior: 'smooth'/.test(src), 'taps use the quick animation');
 });
+
+test('sticky portions: wired in index.html, only trusted typing is remembered, per teacher+class+day', () => {
+  const sp = readFileSync(new URL('../legacy/js/daily-sticky-portions.js', import.meta.url), 'utf8');
+  assert.match(html, /daily-sticky-portions\.js/);
+  for (const id of ['newTopicToday','newPagesCount','oldTopicToday','oldPagesCount','recitationTopicToday','recitationPagesCount']) assert.ok(sp.includes("'" + id + "'"));
+  assert.ok(!/TopicRecited/.test(sp.replace(/\/\*[\s\S]*?\*\//g, '')), 'what was actually recited stays per student');
+  assert.match(sp, /ev\.isTrusted/);
+  assert.match(sp, /Africa\/Cairo/);
+  assert.match(sp, /_dailyTypeSaved/);
+});
