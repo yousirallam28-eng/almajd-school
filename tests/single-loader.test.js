@@ -33,3 +33,25 @@ test('loader sits above the floating menu button (same top z-index as the button
   assert.match(src, /#majd-loading-card-overlay\{position:fixed;inset:0;z-index:2147483647;/);
   assert.ok(!src.includes(':has(#majd-loading-card-overlay)'));
 });
+
+test('exit is a smooth fade and zoom, reduced motion gets a short fade only', () => {
+  const src = readFileSync(new URL('../legacy/js/inline-28.js', import.meta.url), 'utf8');
+  assert.match(src, /\.ml-out\{opacity:0;transform:scale\(1\.04\);/);
+  assert.match(src, /transition:opacity \.45s ease,transform \.45s ease/);
+  assert.match(src, /prefers-reduced-motion:reduce\)\{#majd-loading-card-overlay\.ml-out\{transform:none/);
+  assert.match(src, /leaving\.classList\.add\('ml-out'\)/);
+});
+
+test('refresh with a saved session: loader first, login screen stays hidden until the app is ready', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /html\.majd-restoring #login-screen,html\.majd-restoring #student-login-screen\{visibility:hidden!important\}/);
+  assert.match(html, /majdSessionToken'\)&&g\('currentTeacher'\)/);
+  const guardAt = html.indexOf('majd-restore-guard-js');
+  assert.ok(guardAt > 0 && guardAt < html.indexOf('</head>'), 'guard runs in the head, before the first paint');
+  for (const f of ['legacy/js/inline-28.js', 'public/legacy/js/inline-28.js']) {
+    const src = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    assert.match(src, /if \(restoring_\) showLoadingCard\(/, 'loader goes up at script start, not at window load');
+    assert.match(src, /finally \{[\s\S]*?endRestoring_\(\);[\s\S]*?hideLoadingCard\(\);/, 'loader is hidden only after the app start-up finished');
+    assert.ok(!/majdLoaderIn \.25s/.test(src.split('#majd-loading-card-overlay{')[1].split('}')[0]), 'no fade-in gap at the start');
+  }
+});
