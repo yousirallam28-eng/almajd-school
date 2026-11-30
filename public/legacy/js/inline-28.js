@@ -160,7 +160,7 @@
     '@keyframes majdLoaderBar{0%{transform:translateX(120%)}100%{transform:translateX(-120%)}}' +
     '@keyframes majdLoaderDot{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}' +
     '@keyframes majdLoaderIn{from{opacity:0}to{opacity:1}}' +
-    '#majd-loading-card-overlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:inherit;color:#fff;background:radial-gradient(circle at 50% 38%,#17604d 0%,#0F3D33 52%,#07231d 100%);animation:majdLoaderIn .25s ease-out}' +
+    '#majd-loading-card-overlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:inherit;color:#fff;background:radial-gradient(circle at 50% 38%,#17604d 0%,#0F3D33 52%,#07231d 100%);}' +
     '#majd-loading-card-overlay .ml-wrap{width:min(320px,100%);text-align:center}' +
     '#majd-loading-card-overlay .ml-emblem{position:relative;width:132px;height:132px;margin:0 auto 18px}' +
     '#majd-loading-card-overlay .ml-ring{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#C7A24A;border-left-color:rgba(199,162,74,.35);animation:majdLoaderSpin 1.4s linear infinite}' +
@@ -181,6 +181,8 @@
     '#majd-loading-card-overlay .ml-step.done:after,#majd-loading-card-overlay .ml-step.active:after{background:#C7A24A}' +
     '#majd-loading-card-overlay .ml-step.active{color:#fff}' +
     '#majd-loading-card-overlay .ml-step.active:before{background:#F0D98A;border-color:#C7A24A;animation:majdLoaderDot 1s ease-in-out infinite}' +
+    '#majd-loading-card-overlay.ml-out{opacity:0;transform:scale(1.04);pointer-events:none;transition:opacity .45s ease,transform .45s ease}' +
+    '@media (prefers-reduced-motion:reduce){#majd-loading-card-overlay.ml-out{transform:none;transition:opacity .15s linear}}' +
     '@media (prefers-reduced-motion:reduce){#majd-loading-card-overlay *,#majd-loading-card-overlay{animation-duration:.01ms!important;animation-iteration-count:1!important}}';
   var LOADER_STEPS = ['التحقق من الدخول', 'تحميل البيانات', 'جاهز'];
   function loaderStepFor(message) {
@@ -225,9 +227,12 @@
   function removeLoadingCard() {
     if (loadingRemoveTimer) { clearTimeout(loadingRemoveTimer); loadingRemoveTimer = null; }
     if (loadingCardOverlay) {
-      loadingCardOverlay.style.display = 'none';
-      if (loadingCardOverlay.parentNode) loadingCardOverlay.parentNode.removeChild(loadingCardOverlay);
+      /* smooth exit: fade out with a slight zoom (about 0.45 s), then remove; a new loader can start meanwhile */
+      var leaving = loadingCardOverlay;
       loadingCardOverlay = null;
+      Array.prototype.forEach.call(leaving.querySelectorAll('[id]'), function (el) { el.removeAttribute('id'); });
+      leaving.classList.add('ml-out');
+      setTimeout(function () { if (leaving.parentNode) leaving.parentNode.removeChild(leaving); }, 520);
     }
   }
   /* Short grace period: if another stage starts right after this one ends, the loader stays on screen with no flicker. */
@@ -526,20 +531,35 @@
 
   /* عند فتح الموقع بجلسة محفوظة: لا تُفتح الشاشة إلا بعد نجاح تحميل السحابة وأسماء الطلاب */
   var origOnload_ = w.onload;
+  /* Refresh with a saved session: the loader goes up immediately and the login screen stays hidden (index.html adds
+     the majd-restoring class before the first paint) until the app is ready. The login screen is only revealed when
+     the session is really missing or rejected. */
+  function endRestoring_() {
+    try { document.documentElement.classList.remove('majd-restoring'); } catch (_) { }
+  }
+  var restoring_ = false;
+  try { restoring_ = document.documentElement.classList.contains('majd-restoring') && !!w.currentTeacher; } catch (_) { }
+  if (restoring_) showLoadingCard('جارٍ التحقق من الجلسة وتحميل أسماء الطلاب من السحابة...');
+  else endRestoring_();
   w.onload = async function (ev) {
-    var failMsg = '';
-    if (w.currentTeacher) {
-      try { var appEl = document.getElementById('app-screen'); if (appEl) appEl.classList.add('hidden'); } catch (_) { }
-      showLoadingCard('جارٍ التحقق من الجلسة وتحميل أسماء الطلاب من السحابة...');
-      if (!sessionToken) failMsg = 'انتهت الجلسة. سجّل الدخول من جديد.';
-      else {
-        try { await loadCloudOrThrow_(); saveTeacherCache_(); }
-        catch (e) { console.error('تحميل بيانات الجلسة المحفوظة:', e); failMsg = loadFailMessage_(e); }
+    var failMsg = '', result;
+    try {
+      if (w.currentTeacher) {
+        try { var appEl = document.getElementById('app-screen'); if (appEl) appEl.classList.add('hidden'); } catch (_) { }
+        showLoadingCard('جارٍ التحقق من الجلسة وتحميل أسماء الطلاب من السحابة...');
+        if (!sessionToken) failMsg = 'انتهت الجلسة. سجّل الدخول من جديد.';
+        else {
+          try { await loadCloudOrThrow_(); saveTeacherCache_(); }
+          catch (e) { console.error('تحميل بيانات الجلسة المحفوظة:', e); failMsg = loadFailMessage_(e); }
+        }
+        if (failMsg) { resetSession_(); endRestoring_(); hideLoadingCard(); }
       }
-      if (failMsg) resetSession_();
+      result = typeof origOnload_ === 'function' ? await origOnload_.call(w, ev) : undefined;
+    } finally {
+      /* keep the loader up through the app's own start-up, then reveal whatever screen is ready */
+      endRestoring_();
       hideLoadingCard();
     }
-    var result = typeof origOnload_ === 'function' ? await origOnload_.call(w, ev) : undefined;
     if (failMsg && typeof w.showMessage === 'function') w.showMessage('login-msg', failMsg, 'error');
     return result;
   };
