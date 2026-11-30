@@ -160,7 +160,7 @@
     '@keyframes majdLoaderBar{0%{transform:translateX(120%)}100%{transform:translateX(-120%)}}' +
     '@keyframes majdLoaderDot{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}' +
     '@keyframes majdLoaderIn{from{opacity:0}to{opacity:1}}' +
-    '#majd-loading-card-overlay{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:inherit;color:#fff;background:radial-gradient(circle at 50% 38%,#17604d 0%,#0F3D33 52%,#07231d 100%);animation:majdLoaderIn .25s ease-out}' +
+    '#majd-loading-card-overlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:inherit;color:#fff;background:radial-gradient(circle at 50% 38%,#17604d 0%,#0F3D33 52%,#07231d 100%);animation:majdLoaderIn .25s ease-out}' +
     '#majd-loading-card-overlay .ml-wrap{width:min(320px,100%);text-align:center}' +
     '#majd-loading-card-overlay .ml-emblem{position:relative;width:132px;height:132px;margin:0 auto 18px}' +
     '#majd-loading-card-overlay .ml-ring{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#C7A24A;border-left-color:rgba(199,162,74,.35);animation:majdLoaderSpin 1.4s linear infinite}' +
