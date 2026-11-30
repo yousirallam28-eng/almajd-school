@@ -30,3 +30,11 @@ test('the app refresh function is wrapped, and user scrolling is never fought', 
   assert.match(src, /w\.renderDailyTimer = function/);
   assert.match(src, /Date\.now\(\) - lastUser < 150/);
 });
+
+test('tick sound: WebAudio only, unlocked by user touch, no sound at load; faster snapping', () => {
+  assert.ok(/createOscillator/.test(src) && !/new Audio\(|\.mp3|\.wav/.test(src));
+  assert.ok(/addEventListener\(ev, unlockAudio/.test(src));
+  assert.ok(/state !== 'running'\) return/.test(src), 'no sound before the audio is unlocked');
+  assert.ok(!/scroll-snap-stop:always/.test(src), 'fast flicks must not stop at every item');
+  assert.ok(!/behavior: 'smooth'/.test(src), 'taps use the quick animation');
+});
