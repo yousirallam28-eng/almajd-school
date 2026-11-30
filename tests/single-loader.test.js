@@ -55,3 +55,18 @@ test('refresh with a saved session: loader first, login screen stays hidden unti
     assert.ok(!/majdLoaderIn \.25s/.test(src.split('#majd-loading-card-overlay{')[1].split('}')[0]), 'no fade-in gap at the start');
   }
 });
+
+test('side menu (button, drawer, backdrop) is hidden while a loader is shown, also on refresh from first paint', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const cls of ['majd-restoring', 'majd-loading']) {
+    for (const id of ['main-menu-handle', 'main-menu-drawer', 'menu-overlay']) {
+      assert.ok(html.includes('html.' + cls + ' #' + id), cls + ' hides #' + id + ' in the head style');
+    }
+  }
+  for (const f of ['legacy/js/inline-28.js', 'public/legacy/js/inline-28.js']) {
+    const src = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    assert.match(src, /classList\.add\('majd-loading'\)/);
+    assert.match(src, /if \(!loadingCardOverlay\) \{ try \{ document\.documentElement\.classList\.remove\('majd-loading'\)/);
+    assert.ok(!src.includes(':has(#majd-loading-card-overlay)'));
+  }
+});
