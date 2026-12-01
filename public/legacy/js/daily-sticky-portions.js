@@ -1,11 +1,11 @@
-/* Daily workspace: the assigned portions (مقرر الجديد / الماضي / التلاوة اليوم) and their page counts stay pre-filled
+/* Daily workspace: the assigned portions (مقرر الجديد / الماضي / التلاوة اليوم والذي تم تسميعه) and their page counts stay pre-filled
    when the teacher opens the next student, until the teacher edits or clears them.
    Stored on this device only, per teacher + class, and only for the same Cairo day. Never overwrites a student's saved
    record or a value already typed for that student. */
 (function (w) {
   'use strict';
-  var FIELDS = ['newTopicToday', 'newPagesCount', 'oldTopicToday', 'oldPagesCount', 'recitationTopicToday', 'recitationPagesCount'];
-  var TYPE_OF = { newTopicToday: 'new', newPagesCount: 'new', oldTopicToday: 'old', oldPagesCount: 'old', recitationTopicToday: 'recitation', recitationPagesCount: 'recitation' };
+  var FIELDS = ['newTopicToday', 'newPagesCount', 'newTopicRecited', 'oldTopicToday', 'oldPagesCount', 'oldTopicRecited', 'recitationTopicToday', 'recitationPagesCount', 'recitationTopicRecited'];
+  var TYPE_OF = { newTopicToday: 'new', newPagesCount: 'new', newTopicRecited: 'new', oldTopicToday: 'old', oldPagesCount: 'old', oldTopicRecited: 'old', recitationTopicToday: 'recitation', recitationPagesCount: 'recitation', recitationTopicRecited: 'recitation' };
   var applying = false, timer = null;
 
   function today() {

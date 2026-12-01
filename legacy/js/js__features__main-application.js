@@ -3508,9 +3508,10 @@ function resetDailyExtraFieldsFromRecord(record) {
     function valueOr_(key, fallback) {
         return record && record[key] !== undefined && record[key] !== null && record[key] !== '' ? record[key] : fallback;
     }
+    var fifthNoHwTajReset_ = typeof isFifthClass === 'function' && isFifthClass((document.getElementById('classSelect') || {}).value || '');
     var fields = [
         ['attendance', valueOr_('attendance', absent ? '' : '10')],
-        ['tajweed', valueOr_('tajweed', '')],
+        ['tajweed', valueOr_('tajweed', absent || fifthNoHwTajReset_ ? '' : '10')],
         ['homework', valueOr_('homework', '')],
         ['newTopicToday', valueOr_('newTopicToday', valueOr_('newTopicText', ''))],
         ['newPagesCount', valueOr_('newPagesCount', '')],
@@ -4015,11 +4016,15 @@ function dailyMissingTimeCell(seconds) {
     return Number(seconds || 0) > 0 ? "<span class=\"recorded-time\">".concat(formatTimerSeconds(seconds), "</span>") : '<span class="missing-cell" title="الوقت لم يُسجل">الوقت لم يُسجل</span>';
 }
 function resetDailyEntryForm_() {
-    ['tajweed', 'homework', 'newTopicToday', 'newTopicRecited', 'oldTopicToday', 'oldTopicRecited', 'recitationTopicToday', 'recitationTopicRecited', 'newPagesCount', 'oldPagesCount', 'recitationPagesCount'].forEach(function (id) { var el = document.getElementById(id); if (el)
+    ['homework', 'newTopicToday', 'newTopicRecited', 'oldTopicToday', 'oldTopicRecited', 'recitationTopicToday', 'recitationTopicRecited', 'newPagesCount', 'oldPagesCount', 'recitationPagesCount'].forEach(function (id) { var el = document.getElementById(id); if (el)
         el.value = ''; });
     var attendanceResetEl_ = document.getElementById('attendance');
     if (attendanceResetEl_)
         attendanceResetEl_.value = '10';
+    var fifthNoHwTajClear_ = typeof isFifthClass === 'function' && isFifthClass((document.getElementById('classSelect') || {}).value || '');
+    var tajweedResetEl_ = document.getElementById('tajweed');
+    if (tajweedResetEl_)
+        tajweedResetEl_.value = fifthNoHwTajClear_ ? '' : '10';
     ['newRecitationCount', 'oldRecitationCount', 'recitationRecitationCount'].forEach(function (id) { var el = document.getElementById(id); if (el)
         el.value = '1'; });
     ['newLesson', 'oldRevision', 'recitation'].forEach(function (id) { var el = document.getElementById(id); if (el) {
