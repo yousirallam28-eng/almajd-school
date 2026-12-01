@@ -1846,8 +1846,10 @@ function getAnalysisGradeDefs(className) {
         defs.push({ key: 'oldRevision', label: 'الماضي', max: 10 });
     }
     defs.push({ key: 'recitation', label: 'التلاوة', max: 10 });
-    defs.push({ key: 'homework', label: 'الواجب', max: 10 });
-    defs.push({ key: 'tajweed', label: 'التجويد', max: 10 });
+    if (!fifth) {
+        defs.push({ key: 'homework', label: 'الواجب', max: 10 });
+        defs.push({ key: 'tajweed', label: 'التجويد', max: 10 });
+    }
     defs.push({ key: 'total', label: 'المجموع', max: getDailyMax(className) });
     return defs;
 }
@@ -2730,7 +2732,16 @@ function isFifthClass(className) {
 }
 function getDailyMax(className) {
     if (typeof shariaIsClass_ === 'function' && shariaIsClass_(className)) return 100;
-    return isFifthClass(className) ? 50 : 70;
+    return isFifthClass(className) ? 30 : 70;
+}
+/* Fifth year is now attendance + behavior + recitation only (out of 30).
+   Records saved before that still carry homework/tajweed values: their
+   historical total is out of 50, so their rows show / 50. New records show / 30. */
+function getDailyRecordMax(record) {
+    if (record && typeof isFifthClass === 'function' && isFifthClass(record.className)) {
+        return (Number(record.homework) || Number(record.tajweed)) ? 50 : 30;
+    }
+    return getDailyMax(record && record.className);
 }
 function updateFifthGradeFields(className) {
     var fifth = isFifthClass(className);
@@ -2738,6 +2749,9 @@ function updateFifthGradeFields(className) {
     var saveBtn = document.querySelector('#daily-tab .daily-scores-card .btn-save');
     if (saveBtn)
         saveBtn.innerText = "💾 حفظ الدرجات والوقت (من ".concat(getDailyMax(className), ")");
+    var totalHead = Array.prototype.find.call(document.querySelectorAll('#gradesTable thead th'), function (th) { return th.textContent.indexOf('المجموع') === 0; });
+    if (totalHead)
+        totalHead.textContent = "المجموع من ".concat(getDailyMax(className));
 }
 function clampGrade(val) {
     var n = Number(val) || 0;
@@ -3619,7 +3633,8 @@ function validateDailyRequiredFields_(type){
         recitation:'درجة التلاوة', recitationTopicToday:'مقرر التلاوة اليوم', recitationPagesCount:'عدد صفحات/أجزاء التلاوة',
         recitationTopicRecited:'مقرر التلاوة الذي تم تسميعه', recitationRecitationCount:'عدد مرات تسميع التلاوة'
     };
-    var ids=['attendance','behavior','homework','tajweed'].concat(dailyTypeFieldIds_(type));
+    var fifthNoHwTaj_=typeof isFifthClass==='function'&&isFifthClass((document.getElementById('classSelect')||{}).value);
+    var ids=(fifthNoHwTaj_?['attendance','behavior']:['attendance','behavior','homework','tajweed']).concat(dailyTypeFieldIds_(type));
     var missing=[];
     document.querySelectorAll('#daily-workspace .field-missing').forEach(function(el){el.classList.remove('field-missing');});
     document.querySelectorAll('#daily-workspace .daily-missing-group').forEach(function(el){el.classList.remove('daily-missing-group');});
@@ -3740,7 +3755,8 @@ function addGrade() {
                         };
                     }
                     // حفظ الحقول العامة إن كانت مُدخلة، دون إجبار المعلم على حفظها مع كل نوع.
-                    ['attendance', 'behavior', 'tajweed', 'homework'].forEach(function (id) { var v = val(id); if (v !== '')
+                    var fifthNoHwTajSave_ = typeof isFifthClass === 'function' && isFifthClass(className);
+                    (fifthNoHwTajSave_ ? ['attendance', 'behavior'] : ['attendance', 'behavior', 'tajweed', 'homework']).forEach(function (id) { var v = val(id); if (v !== '')
                         record[id] = num(id); });
                     record.teacherName = (currentTeacher === null || currentTeacher === void 0 ? void 0 : currentTeacher.username) || record.teacherName || '';
                     record.className = className;
@@ -4066,7 +4082,7 @@ function renderDailyTable() {
         var behaviorReasonIcon = (!isAbsentRow && r.behaviorReasonsText)
             ? " <span class=\"behavior-reason-icon\" title=\"\u0639\u0631\u0636 \u0633\u0628\u0628 \u0627\u0644\u062E\u0635\u0645\" onclick=\"showBehaviorReasons('".concat(String(r.behaviorReasonsText).replace(/'/g, "\\'"), "')\">\u2139\uFE0F</span>")
             : '';
-        tbody.innerHTML += "\n      <tr>\n        <td><strong>".concat(r.dayName || '-', "</strong><br><small style=\"color:#7f8c8d;\">").concat(r.dateISO, "</small></td>\n        <td>").concat(escapeHtml(r.className), "</td>\n        <td>").concat(escapeHtml(r.teacherName), "</td>\n        <td style=\"font-weight:bold;\">").concat(escapeHtml(r.studentName), "</td>\n        <td>").concat(isAbsentRow ? '<span class="badge" style="background:var(--danger-color);color:#fff;padding:4px 10px;">🚫 غائب</span>' : dailyMissingCell(r.attendance), "</td>\n        <td>").concat(gradeCell(r.behavior)).concat(behaviorReasonIcon, "</td>\n        <td class=\"fifth-hide-on-class\">").concat(gradeCell(r.newLesson), "<span class=\"daily-score-time\">").concat(r.newLessonTimeSeconds ? "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A ".concat(formatTimerSeconds(r.newLessonTimeSeconds)) : '', "</span></td>\n        <td class=\"fifth-hide-on-class daily-score-time\">").concat(timeCellFn(r.newLessonTimeSeconds), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#e67e22;\">").concat(dailyMissingCell(r.newTopicToday || r.newTopicText), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#d35400;\">").concat(dailyMissingCell(r.newTopicRecited), "</td>\n        <td class=\"fifth-hide-on-class\">").concat(gradeCell(r.oldRevision), "<span class=\"daily-score-time\">").concat(r.oldRevisionTimeSeconds ? "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A ".concat(formatTimerSeconds(r.oldRevisionTimeSeconds)) : '', "</span></td>\n        <td class=\"fifth-hide-on-class daily-score-time\">").concat(timeCellFn(r.oldRevisionTimeSeconds), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#27ae60;\">").concat(dailyMissingCell(r.oldTopicToday || r.oldTopicText), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#229954;\">").concat(dailyMissingCell(r.oldTopicRecited), "</td>\n        <td>").concat(gradeCell(r.recitation), "<span class=\"daily-score-time\">").concat(r.recitationTimeSeconds ? "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A ".concat(formatTimerSeconds(r.recitationTimeSeconds)) : '', "</span></td>\n        <td class=\"daily-score-time\">").concat(timeCellFn(r.recitationTimeSeconds), "</td>\n        <td style=\"color:var(--primary-color); font-weight:bold;\">").concat(dailyMissingCell(r.recitationTopicToday || r.recitationTopic), "</td>\n        <td style=\"color:#7d3c98; font-weight:bold;\">").concat(dailyMissingCell(r.recitationTopicRecited), "</td>\n        <td>").concat(gradeCell(r.homework), "</td>\n        <td class=\"tajweed-cell\">").concat(gradeCell(r.tajweed)).concat(Number(r.tajweed || 0) >= 9 ? " <span class=\"tajweed-star\" title=\"\u062F\u0631\u062C\u0629 \u0639\u0627\u0644\u064A\u0629 \u0641\u064A \u0627\u0644\u062A\u062C\u0648\u064A\u062F\" onclick=\"showTajweedHigh('".concat(String(r.studentName).replace(/'/g, "\'"), "', ").concat(r.tajweed, ")\">\u2605</span>") : '', "</td>\n        <td><strong style=\"color:var(--primary-dark);\">").concat(total, "</strong> / ").concat(getDailyMax(r.className), "</td>\n        <td>").concat(actionBtns, "</td>\n      </tr>\n    ");
+        tbody.innerHTML += "\n      <tr>\n        <td><strong>".concat(r.dayName || '-', "</strong><br><small style=\"color:#7f8c8d;\">").concat(r.dateISO, "</small></td>\n        <td>").concat(escapeHtml(r.className), "</td>\n        <td>").concat(escapeHtml(r.teacherName), "</td>\n        <td style=\"font-weight:bold;\">").concat(escapeHtml(r.studentName), "</td>\n        <td>").concat(isAbsentRow ? '<span class="badge" style="background:var(--danger-color);color:#fff;padding:4px 10px;">🚫 غائب</span>' : dailyMissingCell(r.attendance), "</td>\n        <td>").concat(gradeCell(r.behavior)).concat(behaviorReasonIcon, "</td>\n        <td class=\"fifth-hide-on-class\">").concat(gradeCell(r.newLesson), "<span class=\"daily-score-time\">").concat(r.newLessonTimeSeconds ? "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A ".concat(formatTimerSeconds(r.newLessonTimeSeconds)) : '', "</span></td>\n        <td class=\"fifth-hide-on-class daily-score-time\">").concat(timeCellFn(r.newLessonTimeSeconds), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#e67e22;\">").concat(dailyMissingCell(r.newTopicToday || r.newTopicText), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#d35400;\">").concat(dailyMissingCell(r.newTopicRecited), "</td>\n        <td class=\"fifth-hide-on-class\">").concat(gradeCell(r.oldRevision), "<span class=\"daily-score-time\">").concat(r.oldRevisionTimeSeconds ? "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A ".concat(formatTimerSeconds(r.oldRevisionTimeSeconds)) : '', "</span></td>\n        <td class=\"fifth-hide-on-class daily-score-time\">").concat(timeCellFn(r.oldRevisionTimeSeconds), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#27ae60;\">").concat(dailyMissingCell(r.oldTopicToday || r.oldTopicText), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#229954;\">").concat(dailyMissingCell(r.oldTopicRecited), "</td>\n        <td>").concat(gradeCell(r.recitation), "<span class=\"daily-score-time\">").concat(r.recitationTimeSeconds ? "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A ".concat(formatTimerSeconds(r.recitationTimeSeconds)) : '', "</span></td>\n        <td class=\"daily-score-time\">").concat(timeCellFn(r.recitationTimeSeconds), "</td>\n        <td style=\"color:var(--primary-color); font-weight:bold;\">").concat(dailyMissingCell(r.recitationTopicToday || r.recitationTopic), "</td>\n        <td style=\"color:#7d3c98; font-weight:bold;\">").concat(dailyMissingCell(r.recitationTopicRecited), "</td>\n        <td class=\"fifth-hide-on-class\">").concat(gradeCell(r.homework), "</td>\n        <td class=\"tajweed-cell fifth-hide-on-class\">").concat(gradeCell(r.tajweed)).concat(Number(r.tajweed || 0) >= 9 ? " <span class=\"tajweed-star\" title=\"\u062F\u0631\u062C\u0629 \u0639\u0627\u0644\u064A\u0629 \u0641\u064A \u0627\u0644\u062A\u062C\u0648\u064A\u062F\" onclick=\"showTajweedHigh('".concat(String(r.studentName).replace(/'/g, "\'"), "', ").concat(r.tajweed, ")\">\u2605</span>") : '', "</td>\n        <td><strong style=\"color:var(--primary-dark);\">").concat(total, "</strong> / ").concat(getDailyRecordMax(r), "</td>\n        <td>").concat(actionBtns, "</td>\n      </tr>\n    ");
     });
 }
 async function saveDailyRecordEdit_(oldId, newId, updatedRecord) {
@@ -4768,11 +4784,11 @@ function renderWeeklySheetTable() {
             { key: 'recitationRecitationCount', label: 'مرات تسميع التلاوة', read: function (r) { return displayRecordedValue(r.recitationRecitationCount); } }
         ]
     });
-    var tailColumns = [
+    var tailColumns = fifth ? [] : [
         { key: 'homework', label: 'الواجب / 10', read: function (r) { return r.homework == null ? 0 : r.homework; } },
-        { key: 'tajweed', label: 'التجويد / 10', read: function (r) { return r.tajweed == null ? 0 : r.tajweed; } },
-        { key: 'total', label: 'المجموع', read: function (r) { return "".concat(getDailyTotal(r), " / ").concat(getDailyMax(selectedClass)); } }
+        { key: 'tajweed', label: 'التجويد / 10', read: function (r) { return r.tajweed == null ? 0 : r.tajweed; } }
     ];
+    tailColumns.push({ key: 'total', label: 'المجموع', read: function (r) { return "".concat(getDailyTotal(r), " / ").concat(getDailyRecordMax(r)); } });
     var groupedColumns = studyGroups.reduce(function (all, group) { return all.concat(group.columns); }, []);
     var columns = fixedColumns.concat(groupedColumns, tailColumns);
     var headers = ['التاريخ', 'اليوم', 'اسم الطالب/الطالبة'];
@@ -5038,7 +5054,8 @@ function renderTopStudents() {
         var rows = topThree.length ? topThree.map(function (student, index) {
             var rankIcon = index === 0 ? '🥇' : index === 1 ? '🥈' : '🥉';
             var tajweedPercent = ((student.tajweedAverage / 10) * 100).toFixed(1);
-            return "\n        <div class=\"top-student-row\">\n          <div class=\"top-student-rank\">".concat(rankIcon, "</div>\n          <div>\n            <div class=\"top-student-name\">").concat(student.name, "</div>\n            <div class=\"top-student-meta\">\n              \u0645\u062A\u0648\u0633\u0637 \u0627\u0644\u062F\u0631\u062C\u0627\u062A: ").concat(student.average.toFixed(1), " / ").concat(getDailyMax(className), "\n              \u2014 \u0627\u0644\u062A\u062C\u0648\u064A\u062F: ").concat(student.tajweedAverage.toFixed(1), " / 10 (").concat(tajweedPercent, "%)\n            </div>\n          </div>\n          <div class=\"top-student-score\">").concat(student.average.toFixed(1), "</div>\n        </div>\n      ");
+            var tajweedMeta = isFifthClass(className) ? "" : "\n              — التجويد: ".concat(student.tajweedAverage.toFixed(1), " / 10 (").concat(tajweedPercent, "%)\n            ");
+            return "\n        <div class=\"top-student-row\">\n          <div class=\"top-student-rank\">".concat(rankIcon, "</div>\n          <div>\n            <div class=\"top-student-name\">").concat(student.name, "</div>\n            <div class=\"top-student-meta\">\n              \u0645\u062A\u0648\u0633\u0637 \u0627\u0644\u062F\u0631\u062C\u0627\u062A: ").concat(student.average.toFixed(1), " / ").concat(getDailyMax(className)).concat(tajweedMeta, "</div>\n          </div>\n          <div class=\"top-student-score\">").concat(student.average.toFixed(1), "</div>\n        </div>\n      ");
         }).join('') : '<div class="top-student-empty">لا يوجد طلاب مسجلون في هذا الفصل.</div>';
         container.innerHTML += "\n      <div class=\"top-student-card\">\n        <h4>\uD83D\uDCDA ".concat(escapeHtml(className), "</h4>\n        ").concat(rows, "\n      </div>\n    ");
     });
@@ -5067,7 +5084,7 @@ function renderManagerView() {
         var mgrFifth = isFifthClass(currentManagerClass);
         dailyClassRecs.forEach(function (r) {
             var _a, _b, _c, _d, _e, _f, _g;
-            tDaily.innerHTML += "<tr>\n        <td>".concat(r.dateISO, "</td><td>").concat(escapeHtml(r.teacherName), "</td><td style=\"font-weight:bold;\">").concat(escapeHtml(r.studentName), "</td>\n        <td>").concat((_a = r.attendance) !== null && _a !== void 0 ? _a : 0, "</td><td>").concat((_b = r.behavior) !== null && _b !== void 0 ? _b : 0).concat(r.behaviorReasonsText ? " <span class=\"behavior-reason-icon\" title=\"\u0639\u0631\u0636 \u0633\u0628\u0628 \u0627\u0644\u062E\u0635\u0645\" onclick=\"showBehaviorReasons('".concat(String(r.behaviorReasonsText).replace(/'/g, "\\'"), "')\">\u2139\uFE0F</span>") : '', "</td><td class=\"fifth-hide-on-class\">").concat((_c = r.newLesson) !== null && _c !== void 0 ? _c : 0, "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#e67e22;\">").concat(escapeHtml(r.newTopicToday) || escapeHtml(r.newTopicText) || '-', "</td><td class=\"fifth-hide-on-class\">").concat(escapeHtml(r.newTopicRecited) || '-', "</td><td class=\"fifth-hide-on-class\">").concat((_d = r.oldRevision) !== null && _d !== void 0 ? _d : 0, "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#27ae60;\">").concat(escapeHtml(r.oldTopicToday) || escapeHtml(r.oldTopicText) || '-', "</td><td class=\"fifth-hide-on-class\">").concat(escapeHtml(r.oldTopicRecited) || '-', "</td><td>").concat((_e = r.recitation) !== null && _e !== void 0 ? _e : 0, "</td>\n        <td style=\"color:var(--primary-color);\">").concat(escapeHtml(r.recitationTopicToday) || escapeHtml(r.recitationTopic) || '-', "</td><td style=\"color:#7d3c98;\">").concat(escapeHtml(r.recitationTopicRecited) || '-', "</td><td>").concat((_f = r.homework) !== null && _f !== void 0 ? _f : 0, "</td>\n        <td class=\"tajweed-cell\">").concat((_g = r.tajweed) !== null && _g !== void 0 ? _g : 0).concat(Number(r.tajweed || 0) >= 9 ? " \u2605" : "", "</td>\n        <td><strong style=\"color:var(--primary-dark);\">").concat(getDailyTotal(r), "</strong> / ").concat(getDailyMax(r.className), "</td>\n      </tr>");
+            tDaily.innerHTML += "<tr>\n        <td>".concat(r.dateISO, "</td><td>").concat(escapeHtml(r.teacherName), "</td><td style=\"font-weight:bold;\">").concat(escapeHtml(r.studentName), "</td>\n        <td>").concat((_a = r.attendance) !== null && _a !== void 0 ? _a : 0, "</td><td>").concat((_b = r.behavior) !== null && _b !== void 0 ? _b : 0).concat(r.behaviorReasonsText ? " <span class=\"behavior-reason-icon\" title=\"\u0639\u0631\u0636 \u0633\u0628\u0628 \u0627\u0644\u062E\u0635\u0645\" onclick=\"showBehaviorReasons('".concat(String(r.behaviorReasonsText).replace(/'/g, "\\'"), "')\">\u2139\uFE0F</span>") : '', "</td><td class=\"fifth-hide-on-class\">").concat((_c = r.newLesson) !== null && _c !== void 0 ? _c : 0, "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#e67e22;\">").concat(escapeHtml(r.newTopicToday) || escapeHtml(r.newTopicText) || '-', "</td><td class=\"fifth-hide-on-class\">").concat(escapeHtml(r.newTopicRecited) || '-', "</td><td class=\"fifth-hide-on-class\">").concat((_d = r.oldRevision) !== null && _d !== void 0 ? _d : 0, "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#27ae60;\">").concat(escapeHtml(r.oldTopicToday) || escapeHtml(r.oldTopicText) || '-', "</td><td class=\"fifth-hide-on-class\">").concat(escapeHtml(r.oldTopicRecited) || '-', "</td><td>").concat((_e = r.recitation) !== null && _e !== void 0 ? _e : 0, "</td>\n        <td style=\"color:var(--primary-color);\">").concat(escapeHtml(r.recitationTopicToday) || escapeHtml(r.recitationTopic) || '-', "</td><td style=\"color:#7d3c98;\">").concat(escapeHtml(r.recitationTopicRecited) || '-', "</td><td class=\"fifth-hide-on-class\">").concat((_f = r.homework) !== null && _f !== void 0 ? _f : 0, "</td>\n        <td class=\"tajweed-cell fifth-hide-on-class\">").concat((_g = r.tajweed) !== null && _g !== void 0 ? _g : 0).concat(Number(r.tajweed || 0) >= 9 ? " \u2605" : "", "</td>\n        <td><strong style=\"color:var(--primary-dark);\">").concat(getDailyTotal(r), "</strong> / ").concat(getDailyRecordMax(r), "</td>\n      </tr>");
         });
     }
     var tWeekly = document.querySelector('#mgrWeeklyTable tbody');
