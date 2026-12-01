@@ -362,8 +362,8 @@
 <div class="form-group"><label>عدد الصفحات/الأجزاء (التلاوة):</label><input id="recitationPagesCount" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="اكتب عدد الصفحات أو الأجزاء بالأرقام فقط" required="" type="text"/></div>
 <div class="form-group"><label>مقرر التلاوة الذي تم تسميعه <span style="color:var(--danger-color);">*</span>:</label><input id="recitationTopicRecited" placeholder="اكتب مقرر التلاوة الذي تم تسميعه..." required="" type="text"/></div>
 <div class="form-group "><label>عدد التسميع (التلاوة):</label><select id="recitationRecitationCount" onchange="updateDailyRecitationGrade('recitation')" required=""><option selected="" value="1">مرة</option><option value="2">مرتين</option><option value="3">ثلاث مرات</option></select></div>
-<div class="form-group"><label>الواجب (10):</label><input id="homework" max="10" min="0" placeholder="0-10" required="" type="number"/></div>
-<div class="form-group"><label>📖 التجويد (10) — يُضاف إلى المجموع:</label><input id="tajweed" max="10" min="0" placeholder="0-10" required="" type="number"/></div>
+<div class="form-group fifth-hide-on-class"><label>الواجب (10):</label><input id="homework" max="10" min="0" placeholder="0-10" required="" type="number"/></div>
+<div class="form-group fifth-hide-on-class"><label>📖 التجويد (10) — يُضاف إلى المجموع:</label><input id="tajweed" max="10" min="0" placeholder="0-10" required="" type="number"/></div>
 </div>
 <div class="btn-group">
 <button class="action-btn btn-save" onclick="addGrade()" type="button">💾 حفظ</button>
@@ -381,7 +381,7 @@
 <thead>
 <tr>
 <th>التاريخ واليوم</th><th>الصف</th><th>المعلم/المعلمة</th><th>اسم الطالب</th>
-<th>الحضور</th><th>السلوك</th><th class="fifth-hide-on-class">الجديد</th><th class="fifth-hide-on-class">وقت الجديد</th><th class="fifth-hide-on-class">مقرر الجديد اليوم</th><th class="fifth-hide-on-class">مقرر الجديد الذي تم تسميعه</th><th class="fifth-hide-on-class">الماضي</th><th class="fifth-hide-on-class">وقت الماضي</th><th class="fifth-hide-on-class">مقرر الماضي اليوم</th><th class="fifth-hide-on-class">مقرر الماضي الذي تم تسميعه</th><th>التلاوة</th><th>وقت التلاوة</th><th>مقرر التلاوة اليوم</th><th>مقرر التلاوة الذي تم تسميعه</th><th>الواجب</th><th>التجويد</th><th>المجموع من 70</th><th>إجراء</th>
+<th>الحضور</th><th>السلوك</th><th class="fifth-hide-on-class">الجديد</th><th class="fifth-hide-on-class">وقت الجديد</th><th class="fifth-hide-on-class">مقرر الجديد اليوم</th><th class="fifth-hide-on-class">مقرر الجديد الذي تم تسميعه</th><th class="fifth-hide-on-class">الماضي</th><th class="fifth-hide-on-class">وقت الماضي</th><th class="fifth-hide-on-class">مقرر الماضي اليوم</th><th class="fifth-hide-on-class">مقرر الماضي الذي تم تسميعه</th><th>التلاوة</th><th>وقت التلاوة</th><th>مقرر التلاوة اليوم</th><th>مقرر التلاوة الذي تم تسميعه</th><th class="fifth-hide-on-class">الواجب</th><th class="fifth-hide-on-class">التجويد</th><th>المجموع من 70</th><th>إجراء</th>
 </tr>
 </thead>
 <tbody></tbody>
