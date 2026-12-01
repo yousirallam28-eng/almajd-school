@@ -23,6 +23,10 @@
   var syncing = false;
   var lastUser = 0;
   var retry = null;
+  /* Context = which timer (new/old/recitation) of which student the wheels are showing. It changes on every type or student switch.
+     A scroll may change a time only if the sheikh's own gesture started in the current context; a wheel still gliding from the
+     previous timer must never write its position into the timer that was just opened. */
+  var ctx = 0, userCtx = -1;
   var actx = null, lastTick = 0;
 
   /* soft alarm-picker tick, generated with WebAudio (no files). Audio is unlocked only by the user's own touch; nothing plays at load. */
@@ -46,10 +50,11 @@
   }
   /* quick animated scroll for taps / arrow keys (native smooth scroll is slow) */
   function fastScroll(el, to) {
-    var from = el.scrollTop, dur = 140, t0 = null;
+    var from = el.scrollTop, dur = 140, t0 = null, myCtx = ctx;
     if (w.matchMedia && w.matchMedia('(prefers-reduced-motion:reduce)').matches) { el.scrollTop = to; return; }
     el.style.scrollSnapType = 'none';
     function step(ts) {
+      if (myCtx !== ctx) { el.style.scrollSnapType = ''; return; }
       if (t0 === null) t0 = ts;
       var k = Math.min(1, (ts - t0) / dur); k = 1 - Math.pow(1 - k, 3);
       el.scrollTop = from + (to - from) * k;
@@ -72,10 +77,12 @@
     var obj = { max: max, el: wheel, col: col, input: document.getElementById(inputId), idx: 0 };
     wheel.addEventListener('scroll', function () {
       if (syncing) return;
+      if (userCtx !== ctx) return; /* not driven by the sheikh in this timer: ignore (momentum or snap from the previous timer) */
       lastUser = Date.now();
       var i = Math.max(0, Math.min(max, Math.round(wheel.scrollTop / ITEM)));
       if (i !== obj.idx) { mark(obj, i); commit(); tick(); }
     }, { passive: true });
+    ['touchstart', 'pointerdown', 'mousedown', 'wheel', 'keydown'].forEach(function (ev) { wheel.addEventListener(ev, function () { userCtx = ctx; }, { passive: true, capture: true }); });
     ['touchstart', 'pointerdown', 'mousedown'].forEach(function (ev) { wheel.addEventListener(ev, unlockAudio, { passive: true }); });
     wheel.addEventListener('click', function (e) {
       var t = e.target; if (!t || !t.classList || !t.classList.contains('dtw-item')) return;
@@ -135,6 +142,16 @@
     if (typeof baseRender === 'function') {
       w.renderDailyTimer = function () { var r = baseRender.apply(this, arguments); syncFromInputs(); return r; };
     }
+    /* a timer or student switch starts a new context: drop any pending momentum and show the new timer's own value at once */
+    ['selectDailyTimerType', 'showDailyStudentWorkspace'].forEach(function (name) {
+      var base = w[name];
+      if (typeof base !== 'function') return;
+      w[name] = function () {
+        ctx++; lastUser = 0;
+        if (retry) { clearTimeout(retry); retry = null; }
+        return base.apply(this, arguments);
+      };
+    });
     /* invalid state (should not happen with wheels) mirrors the inputs */
     syncFromInputs();
   }
