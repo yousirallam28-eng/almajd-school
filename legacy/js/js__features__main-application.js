@@ -3509,7 +3509,7 @@ function resetDailyExtraFieldsFromRecord(record) {
         return record && record[key] !== undefined && record[key] !== null && record[key] !== '' ? record[key] : fallback;
     }
     var fields = [
-        ['attendance', valueOr_('attendance', '')],
+        ['attendance', valueOr_('attendance', absent ? '' : '10')],
         ['tajweed', valueOr_('tajweed', '')],
         ['homework', valueOr_('homework', '')],
         ['newTopicToday', valueOr_('newTopicToday', valueOr_('newTopicText', ''))],
@@ -4015,8 +4015,11 @@ function dailyMissingTimeCell(seconds) {
     return Number(seconds || 0) > 0 ? "<span class=\"recorded-time\">".concat(formatTimerSeconds(seconds), "</span>") : '<span class="missing-cell" title="الوقت لم يُسجل">الوقت لم يُسجل</span>';
 }
 function resetDailyEntryForm_() {
-    ['attendance', 'tajweed', 'homework', 'newTopicToday', 'newTopicRecited', 'oldTopicToday', 'oldTopicRecited', 'recitationTopicToday', 'recitationTopicRecited', 'newPagesCount', 'oldPagesCount', 'recitationPagesCount'].forEach(function (id) { var el = document.getElementById(id); if (el)
+    ['tajweed', 'homework', 'newTopicToday', 'newTopicRecited', 'oldTopicToday', 'oldTopicRecited', 'recitationTopicToday', 'recitationTopicRecited', 'newPagesCount', 'oldPagesCount', 'recitationPagesCount'].forEach(function (id) { var el = document.getElementById(id); if (el)
         el.value = ''; });
+    var attendanceResetEl_ = document.getElementById('attendance');
+    if (attendanceResetEl_)
+        attendanceResetEl_.value = '10';
     ['newRecitationCount', 'oldRecitationCount', 'recitationRecitationCount'].forEach(function (id) { var el = document.getElementById(id); if (el)
         el.value = '1'; });
     ['newLesson', 'oldRevision', 'recitation'].forEach(function (id) { var el = document.getElementById(id); if (el) {
