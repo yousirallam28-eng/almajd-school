@@ -3355,6 +3355,32 @@ function stopDailyTimer() {
     document.getElementById('dailyTimerStatus').textContent = "\u2705 \u062A\u0645 \u062D\u0641\u0638 \u0648\u0642\u062A ".concat(names[dailyTimerType], ": ").concat(formatTimerSeconds(seconds));
     document.getElementById('daily-score-time-summary').textContent = "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A \u2014 \u0627\u0644\u062C\u062F\u064A\u062F: ".concat(formatTimerSeconds(dailyTimerSeconds.new), " | \u0627\u0644\u0645\u0627\u0636\u064A: ").concat(formatTimerSeconds(dailyTimerSeconds.old), " | \u0627\u0644\u062A\u0644\u0627\u0648\u0629: ").concat(formatTimerSeconds(dailyTimerSeconds.recitation));
 }
+/* Builds the exact absent record the single "غياب" button writes, so the
+   bulk-absence tool and the single button can never drift apart. */
+function buildDailyAbsentRecord_(studentName, className, dateISO, dayName) {
+    var now = new Date();
+    var record = {
+        id: dailyStableRecordId_(dailyStudentId_(studentName, className), className, dateISO),
+        studentId: dailyStudentId_(studentName, className),
+        teacherName: (currentTeacher && currentTeacher.username) || '',
+        className: className,
+        dateISO: dateISO,
+        dayName: dayName,
+        studentName: studentName,
+        attendance: 0, behavior: 0, tajweed: 0, homework: 0, attendanceStatus: 'absent', isAbsent: true,
+        newLesson: 0, oldRevision: 0, recitation: 0,
+        newPagesCount: '', oldPagesCount: '', recitationPagesCount: '',
+        newTopicToday: '-', newTopicRecited: '-', oldTopicToday: '-', oldTopicRecited: '-', recitationTopicToday: '-', recitationTopicRecited: '-',
+        newRecitationCount: '', oldRecitationCount: '', recitationRecitationCount: '',
+        newLessonTimeSeconds: 0, oldRevisionTimeSeconds: 0, recitationTimeSeconds: 0,
+        newErrors: 0, newTashkeel: 0, newRepetition: 0, oldErrors: 0, oldTashkeel: 0, oldRepetition: 0,
+        recitationErrors: 0, recitationTashkeel: 0, recitationRepetition: 0,
+        _dailyTypeSaved: { new: true, old: true, recitation: true },
+        timeRecordedAt: now.toISOString()
+    };
+    record.total = getDailyTotal(record);
+    return record;
+}
 async function markAbsent() {
     var studentNameEl = document.getElementById('studentNameSelect');
     var studentName = studentNameEl ? studentNameEl.value : '';
@@ -3377,27 +3403,7 @@ async function markAbsent() {
         return showMessage('app-msg', 'لا يمكنك تسجيل غياب خارج الفصل المسند إليك.', 'error');
     if (!dateISO)
         return showMessage('app-msg', 'يرجى اختيار التاريخ بشكل صحيح', 'error');
-    var now = new Date();
-    var record = {
-        id: dailyStableRecordId_(dailyStudentId_(studentName, className), className, dateISO),
-        studentId: dailyStudentId_(studentName, className),
-        teacherName: (currentTeacher && currentTeacher.username) || '',
-        className: className,
-        dateISO: dateISO,
-        dayName: dayName,
-        studentName: studentName,
-        attendance: 0, behavior: 0, tajweed: 0, homework: 0, attendanceStatus: 'absent', isAbsent: true,
-        newLesson: 0, oldRevision: 0, recitation: 0,
-        newPagesCount: '', oldPagesCount: '', recitationPagesCount: '',
-        newTopicToday: '-', newTopicRecited: '-', oldTopicToday: '-', oldTopicRecited: '-', recitationTopicToday: '-', recitationTopicRecited: '-',
-        newRecitationCount: '', oldRecitationCount: '', recitationRecitationCount: '',
-        newLessonTimeSeconds: 0, oldRevisionTimeSeconds: 0, recitationTimeSeconds: 0,
-        newErrors: 0, newTashkeel: 0, newRepetition: 0, oldErrors: 0, oldTashkeel: 0, oldRepetition: 0,
-        recitationErrors: 0, recitationTashkeel: 0, recitationRepetition: 0,
-        _dailyTypeSaved: { new: true, old: true, recitation: true },
-        timeRecordedAt: now.toISOString()
-    };
-    record.total = getDailyTotal(record);
+    var record = buildDailyAbsentRecord_(studentName, className, dateISO, dayName);
     if (localIsAvailable()) {
         try {
             await window.MajdLocalDataAPI.writeRecord('dailyRecords', record.id, record, { merge: true });
