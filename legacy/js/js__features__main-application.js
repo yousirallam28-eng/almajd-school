@@ -4599,7 +4599,7 @@ function sheetaPlanText_(records) {
     return others.length ? others.join('، ') + '، ولي الأمر' : 'ولي الأمر';
 }
 function sheetaRows_(dates, selectedClass) {
-    return (studentsData || []).filter(function (student) { return student && student.name && !student._deleted && student.className && (!selectedClass || student.className === selectedClass); }).map(function (student) {
+    return (studentsData || []).filter(function (student) { return student && student.name && !student._deleted && student.className && !/شرعي|الوافدين/.test(student.className) && (!selectedClass || student.className === selectedClass); }).map(function (student) {
         var studentRecords = (dailyRecords || []).filter(function (record) {
             return record && !record._deleted && record.className === student.className && (record.studentId === student.id || record.studentId === student.studentId || record.studentName === student.name) && dates.indexOf(String(record.dateISO || '').slice(0, 10)) !== -1;
         });
@@ -4636,6 +4636,8 @@ function renderSheetaTable() {
     }
     var periodSelect = document.getElementById('sheetaPeriodSelect');
     var period = periodSelect ? periodSelect.value : 'day';
+    var sheetaClassEl_ = document.getElementById('sheetaClassSelect');
+    if (sheetaClassEl_) Array.from(sheetaClassEl_.options).forEach(function (option) { if (/شرعي|الوافدين/.test(option.value)) { if (option.selected) sheetaClassEl_.value = ''; option.remove(); } });
     var selectedClass = (document.getElementById('sheetaClassSelect') || {}).value || '';
     populateSheetaWeekOptions_();
     document.querySelectorAll('.sheeta-period-control').forEach(function (control) {
