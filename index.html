@@ -47,7 +47,6 @@
 <link rel="stylesheet" href="legacy/css/sharia-simple-daily-style.js.css" id="sharia-simple-daily-style" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
 <link rel="stylesheet" href="legacy/css/button-press-feedback.css?v=3" id="button-press-feedback" onerror="this.onerror=null;this.href='public/legacy/css/button-press-feedback.css?v=3'">
 <link rel="stylesheet" href="legacy/css/install-app-prompt.css" id="install-app-prompt-style" onerror="this.onerror=null;this.href='public/legacy/css/install-app-prompt.css'">
-<style id="sheeta-row-colors">body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-green,body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-green:nth-child(2n),body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-green:hover{background:#e5f6e9 !important}body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-yellow,body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-yellow:nth-child(2n),body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-yellow:hover{background:#fff6cf !important}body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-red,body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-red:nth-child(2n),body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-red:hover{background:#ffe5e2 !important}</style>
 </head>
 <body class="login-screen-active" data-standalone="normal">
 <button aria-label="تثبيت التطبيق" class="install-app-btn" hidden id="installAppBtn" onclick="installSiteApp()" type="button">📲 تثبيت التطبيق</button>
@@ -538,11 +537,11 @@
 <label for="sheetaClassSelect">الفصل:</label>
 <select id="sheetaClassSelect" onchange="renderSheetaTable()">
 <option value="">كل الفصول</option>
-<option value="أولى - أولاد">أولى - أولاد</option><option value="أولى - بنات">أولى - بنات</option>
+<option value="تمهيدي">تمهيدي</option><option value="أولى - أولاد">أولى - أولاد</option><option value="أولى - بنات">أولى - بنات</option>
 <option value="ثانية - أولاد">ثانية - أولاد</option><option value="ثانية - بنات">ثانية - بنات</option>
 <option value="ثالثة - أولاد">ثالثة - أولاد</option><option value="ثالثة - بنات">ثالثة - بنات</option>
 <option value="رابعة - أولاد">رابعة - أولاد</option><option value="رابعة - بنات">رابعة - بنات</option>
-<option value="خامسة - أولاد">خامسة - أولاد</option><option value="خامسة - بنات">خامسة - بنات</option>
+<option value="خامسة - أولاد">خامسة - أولاد</option><option value="خامسة - بنات">خامسة - بنات</option><option value="أولى شرعي">أولى شرعي</option>
 </select>
 </div>
 <div class="form-group">
@@ -586,7 +585,7 @@
 <div id="sheetaSummary" class="sheeta-summary" aria-live="polite"></div>
 <div class="table-responsive">
 <table class="analysis-table sheeta-table" id="sheetaTable">
-<thead><tr><th>الترتيب</th><th>اسم الطالب</th><th>الفصل</th><th>الدرجة</th><th>النسبة</th><th>الأيام المسجلة</th><th>نسبة الحضور</th><th>التصنيف</th><th>أسباب الضعف</th><th>الخطة</th></tr></thead>
+<thead><tr><th>الترتيب</th><th>اسم الطالب</th><th>الفصل</th><th>الدرجة</th><th>النسبة</th><th>الأيام المسجلة</th><th>نسبة الحضور</th><th>التصنيف</th><th>أسباب الضعف (حتى 3)</th></tr></thead>
 <tbody></tbody>
 </table>
 </div>
@@ -1283,7 +1282,7 @@
 
 
 <script id="midnight-date-rollover" src="legacy/js/js__features__midnight-date-rollover.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
-<script data-inlined-from="./js/features/main-application.js" src="legacy/js/js__features__main-application.js?v=sheeta-hide-4" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script data-inlined-from="./js/features/main-application.js" src="legacy/js/js__features__main-application.js?v=behavior-cards-3" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
 
 <script data-inlined-from="./js/compat/registration-button-compatibility.js" src="legacy/js/js__compat__registration-button-compatibility.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
 <link rel="stylesheet" href="legacy/css/style-25.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
