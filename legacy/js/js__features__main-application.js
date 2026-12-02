@@ -4612,7 +4612,7 @@ function sheetaRows_(dates, selectedClass) {
         var percentage = maximum > 0 ? (score / maximum) * 100 : 0;
         var presentDays = studentRecords.filter(function (record) { return !(!!record.isAbsent || !!record.absent || String(record.attendanceStatus || '').toLowerCase() === 'absent' || Number(record.attendance) <= 0); }).length;
         var attendancePercentage = studentRecords.length ? (presentDays / studentRecords.length) * 100 : null;
-        return { name: student.name, className: student.className, score: score, maximum: maximum, percentage: percentage, presentDays: presentDays, attendancePercentage: attendancePercentage, recordedDays: studentRecords.length, weaknessReasons: sheetaWeaknessReasons_(studentRecords), plan: sheetaPlanText_(studentRecords), band: sheetaBand_(percentage) };
+        return { name: student.name, className: student.className, score: score, maximum: maximum, percentage: percentage, presentDays: presentDays, attendancePercentage: attendancePercentage, recordedDays: studentRecords.length, weaknessReasons: sheetaWeaknessReasons_(studentRecords, true), plan: sheetaPlanText_(studentRecords), band: sheetaBand_(percentage) };
     }).sort(function (a, b) {
         var bandOrder = { green: 0, yellow: 1, red: 2 };
         return bandOrder[a.band.key] - bandOrder[b.band.key] || b.percentage - a.percentage || a.className.localeCompare(b.className, 'ar') || a.name.localeCompare(b.name, 'ar');
