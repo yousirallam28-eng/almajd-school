@@ -4575,6 +4575,7 @@ function sheetaWeaknessReasons_(records, includeAll) {
         { key: 'attendance', label: 'الحضور' },
         { key: 'behavior', label: 'السلوك' }
     ];
+    if (records && records.length && typeof isFifthClass === 'function' && isFifthClass(records[0].className)) metrics = metrics.filter(function (m) { return m.key !== 'newLesson' && m.key !== 'oldRevision'; });
     return metrics.map(function (metric, order) {
         var scores = (records || []).map(function (record) {
             if (!record) return null;
