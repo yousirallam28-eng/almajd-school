@@ -333,13 +333,23 @@
     }
     return rows;
   }
+  /* Fifth year shows only attendance, behavior and recitation: blank old new/old/homework/tajweed grades in memory (stored data is untouched). */
+  function hideFifthOld_(list) {
+    return (list || []).map(function (r) {
+      if (!r || String(r.className || '').indexOf('\u062e\u0627\u0645\u0633\u0629') !== 0) return r;
+      var c = Object.assign({}, r);
+      ['newLesson', 'oldRevision', 'homework', 'tajweed'].forEach(function (k) { if (c[k]) c[k] = null; });
+      if (c.total !== undefined && c.total !== null && c.total !== '') c.total = (Number(c.attendance) || 0) + (Number(c.behavior) || 0) + (Number(c.recitation) || 0);
+      return c;
+    });
+  }
   async function hydrateMain() {
     var names = ['students', 'dailyRecords', 'shariaGrades', 'notes', 'results', 'payments'];
     if (w.currentTeacher && (w.currentTeacher.role === 'admin' || w.currentTeacher.isAdmin || w.currentTeacher.username === 'admin')) names.push('teachers');
     var pairs = await Promise.all(names.map(async function (name) { return [name, await readAll(name)]; }));
     var map = Object.fromEntries(pairs);
     w.studentsData = (map.students || []).map(function (student) { return typeof w.applyDataMapping === 'function' ? w.applyDataMapping(student) : student; });
-    w.dailyRecords = map.dailyRecords || [];
+    w.dailyRecords = hideFifthOld_(map.dailyRecords || []);
     w.shariaGradesData = map.shariaGrades || [];
     w.notesData = map.notes || [];
     w.resultsData = map.results || [];
@@ -433,7 +443,7 @@
     deletePayment: async function (id) { await w.MajdLocalDataAPI.deleteRecord('payments', id); return { deleted: true }; },
     savePaymentAction: async function (action, id, record) { if (String(action).toLowerCase().includes('delete')) return w.MajdLocalDataAPI.deletePayment(id); return w.MajdLocalDataAPI.writeRecord('payments', id, record, { merge: true }); },
     dailyQuotaRead: function () { return Object.assign({}, quota); },
-    findStudentByLoginCode: async function (code) { var r = await publicRequest('findStudentByLoginCode', { code: String(code || '') }); if (!r.student) return null; w.studentsData = [r.student]; w.dailyRecords = r.dailyRecords || []; return r.student; }, findResultByCode: async function (code) { var r = await publicRequest('findResultByCode', { code: String(code || '') }); return r.result || null; },
+    findStudentByLoginCode: async function (code) { var r = await publicRequest('findStudentByLoginCode', { code: String(code || '') }); if (!r.student) return null; w.studentsData = [r.student]; w.dailyRecords = hideFifthOld_(r.dailyRecords || []); return r.student; }, findResultByCode: async function (code) { var r = await publicRequest('findResultByCode', { code: String(code || '') }); return r.result || null; },
     flushLocalRenderQueue: async function () { return true; },
     loadBooks: async function () { var r = await booksRequest('list'); return r.books || []; }, uploadBook: async function (file, title, level, subject, onProgress) {
       if (!file || file.size > 25 * 1024 * 1024 || !/\.pdf$/i.test(file.name || '')) throw new Error('اختر ملف PDF حجمه 25 ميجابايت أو أقل.');
