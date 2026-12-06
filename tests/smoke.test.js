@@ -11,6 +11,15 @@ test('legacy assets are externalized and modular entry is present', () => {
   assert.ok(!html.includes('function addTeacher()'));
 });
 
+
+test('tablet landscape app tables remain swipe-scrollable at iPad widths', () => {
+  const styles = readFileSync(new URL('../legacy/css/style-1.css', import.meta.url), 'utf8');
+  const fallbackStyles = readFileSync(new URL('../public/legacy/css/style-1.css', import.meta.url), 'utf8');
+  const tabletTableRule = /@media \(min-width: 851px\) and \(max-width: 1366px\)[\s\S]*?#app-screen \.table-responsive > table \{[^}]*width: max-content;[^}]*min-width: 100%;/;
+  assert.match(styles, tabletTableRule);
+  assert.match(fallbackStyles, tabletTableRule);
+});
+
 test('staff login persists until explicit logout and waits for cloud data', () => {
   assert.doesNotMatch(html, /keepLogin|إبقاء تسجيل الدخول/);
   const authCore = readFileSync(new URL('../public/legacy/js/js__core__admin-analysis-visibility.js', import.meta.url), 'utf8');

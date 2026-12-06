@@ -1204,6 +1204,21 @@ body {
   }
 }
 
+/* iPad and tablet landscape: keep wide app tables readable without widening the page. */
+@media (min-width: 851px) and (max-width: 1366px) {
+  #app-screen .table-responsive {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app-screen .table-responsive > table {
+    width: max-content;
+    min-width: 100%;
+  }
+}
+
 @media (max-width: 430px) {
   .container {
     padding: 6px;
