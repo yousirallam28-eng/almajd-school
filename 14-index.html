@@ -1,0 +1,1341 @@
+<!-- نسخة محلية مستقلة --><!DOCTYPE html>
+
+<html data-site-appearance="old" dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8"/>
+<style id="majd-restore-guard">html.majd-restoring #login-screen,html.majd-restoring #student-login-screen{visibility:hidden!important}html.majd-restoring #main-menu-handle,html.majd-restoring #main-menu-drawer,html.majd-restoring #menu-overlay,html.majd-loading #main-menu-handle,html.majd-loading #main-menu-drawer,html.majd-loading #menu-overlay{visibility:hidden!important}</style>
+<script id="majd-restore-guard-js">(function(){try{var d=document.documentElement,g=function(k){try{return localStorage.getItem(k)||sessionStorage.getItem(k)}catch(e){return null}};if(g('majdSessionToken')&&g('currentTeacher')){d.classList.add('majd-restoring');setTimeout(function(){d.classList.remove('majd-restoring')},30000)}}catch(e){}})();</script>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>معهد المجد - الموقع العادي</title>
+<!-- إعدادات تثبيت الموقع كتطبيق وإظهار اللوجو على Android وiPhone -->
+<meta content="#0F3D33" name="theme-color"/>
+<meta content="yes" name="mobile-web-app-capable"/>
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
+<meta content="معهد المجد" name="apple-mobile-web-app-title"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="apple-touch-icon" href="almajd-logo-round.png"/>
+<!-- خطوط عربية أصيلة -->
+<!-- مكتبة تصدير الإكسل SheetJS -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+
+
+<link rel="stylesheet" href="legacy/css/style-1.css?v=behavior-cards-2" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/sheeta-scroll.css?v=sheeta-responsive-5" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/style-2.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/style-3.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/style-4.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/main-menu-white-text-fix.js.css" id="main-menu-white-text-fix" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/reports-same-color-fix.js.css" id="reports-same-color-fix" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/hide-admin-from-analysis.js.css" id="hide-admin-from-analysis" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<script data-inlined-from="./js/core/optional-local-compat.js" src="legacy/js/js__core__optional-local-compat.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script data-inlined-from="./js/core/admin-analysis-visibility.js" src="legacy/js/js__core__admin-analysis-visibility.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<link rel="stylesheet" href="legacy/css/analysis-only-admin-sections.js.css" id="analysis-only-admin-sections" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/login-interaction-fix.css" id="login-interaction-fix" onerror="this.onerror=null;this.href='public/legacy/css/login-interaction-fix.css'">
+<link rel="stylesheet" href="legacy/css/all-buttons-same-color.js.css" id="all-buttons-same-color" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/style-13.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/style-14.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/style-15.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/style-16.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/style-18.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/monthly-result-v15-fix.js.css" id="monthly-result-v15-fix" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/result-display-v16.js.css" id="result-display-v16" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/result-display-v17.js.css" id="result-display-v17" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<meta content="V26" name="result-excel-reader-version">
+<link rel="stylesheet" href="legacy/css/sharia-mode-style.js.css" id="sharia-mode-style" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/sharia-simple-daily-style.js.css" id="sharia-simple-daily-style" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/button-press-feedback.css?v=3" id="button-press-feedback" onerror="this.onerror=null;this.href='public/legacy/css/button-press-feedback.css?v=3'">
+<link rel="stylesheet" href="legacy/css/install-app-prompt.css" id="install-app-prompt-style" onerror="this.onerror=null;this.href='public/legacy/css/install-app-prompt.css'">
+<style id="sheeta-row-colors">body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-green,body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-green:nth-child(2n),body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-green:hover{background:#e5f6e9 !important}body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-yellow,body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-yellow:nth-child(2n),body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-yellow:hover{background:#fff6cf !important}body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-red,body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-red:nth-child(2n),body:not(.login-screen-active) #sheetaTable tbody tr.sheeta-row-red:hover{background:#ffe5e2 !important}</style>
+<style id="hide-sharia-fields">.sharia-only-field{display:none!important}body.sharia-ui-selected .sharia-only-field{display:flex!important}</style>
+</head>
+<body class="login-screen-active" data-standalone="normal">
+<button aria-label="تثبيت التطبيق" class="install-app-btn" hidden id="installAppBtn" onclick="installSiteApp()" type="button">📲 تثبيت التطبيق</button>
+<!-- نوافذ الموقع الداخلية: لا تستخدم نوافذ المتصفح confirm/prompt/alert -->
+<div aria-hidden="true" class="site-modal" id="siteModal">
+<div aria-modal="true" class="site-modal-box" role="dialog">
+<h3 class="site-modal-title" id="siteModalTitle"></h3>
+<div class="site-modal-message" id="siteModalBody"></div>
+<div class="site-modal-actions" id="siteModalActions"></div>
+</div>
+</div>
+<script data-inlined-from="./js/core/image-error-fallback.js" src="legacy/js/js__core__image-error-fallback.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<img alt="معهد المجد" class="watermark-bg" onerror="handleImgError(this, true)" src="public/almajd-logo-round.png"/>
+<!-- شاشة تسجيل الدخول -->
+<div class="login-card" id="login-screen">
+<img alt="شعار معهد المجد" class="login-logo-img" onerror="handleImgError(this)" src="public/almajd-logo-round.png"/>
+<h2 class="login-header-text">مَعْهَدُ المَجْدِ</h2>
+<div class="login-subtitle">نظام رصد وتقييم درجات الطلاب المتكامل</div>
+<div class="islamic-divider">
+<span>❖ 🕮 ❖</span>
+</div>
+<div class="modern-login-welcome">
+<strong>مرحبًا بك 👋</strong>
+<span>سجّل دخولك للمتابعة وإدارة درجات الطلاب بكل سهولة</span>
+</div>
+<div class="toast-msg" id="login-msg"></div>
+<div class="form-group" style="margin-bottom: 14px;">
+<label>اسم المستخدم:</label>
+<input id="username" placeholder="اكتب اسم المستخدم" style="text-align: center; font-weight: bold;" type="text"/>
+</div>
+<div class="form-group" style="margin-bottom: 22px;">
+<label>كلمة المرور:</label>
+<input id="password" placeholder="••••••••" style="text-align: center;" type="password"/>
+</div>
+<button class="action-btn btn-save" onclick="handleLogin()" style="width: 100%; font-size: 1em; height: 46px;" type="button">
+    دخول للنظام 🔑
+  </button>
+<div class="modern-login-or"><span>أو</span></div>
+<button class="action-btn result-link-btn modern-quick-btn" onclick="showResultsScreen()" style="height: 44px;" type="button">
+    🎓 عرض نتيجة طالب بالكود
+  </button>
+<button class="action-btn student-login-link-btn modern-quick-btn" onclick="showStudentLoginScreen()" style="height: 44px;" type="button">
+    👨‍👩‍👧‍👦 متابعة ولي الأمر
+  </button>
+</div>
+<!-- شاشة عرض النتيجة بالكود (بدون تسجيل دخول) -->
+<!-- شاشة النتائج بالكود: فصل كامل بين الطلاب والتمهيدي -->
+<div class="login-card hidden" id="results-screen">
+<img alt="شعار معهد المجد" class="login-logo-img" onerror="handleImgError(this)" src="public/almajd-logo-round.png"/>
+<h2 class="login-header-text" style="font-size:1.6em;">نتائج الطلاب والتمهيدي</h2>
+<div class="login-subtitle">اختر نوع النتيجة ثم اكتب الكود الخاص بالطالب</div>
+<div class="islamic-divider"><span>❖ 🕮 ❖</span></div>
+<div class="toast-msg" id="results-msg"></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;align-items:start;">
+<section style="border:2px solid var(--primary-color);border-radius:18px;padding:18px;background:rgba(255,255,255,.92);">
+<h3 style="margin:0 0 8px;color:var(--primary-dark);text-align:center;">👨‍🎓 نتيجة الطلاب</h3>
+<div class="login-subtitle" style="margin-bottom:12px;">الاسم والصف والمدرس ودرجات القرآن</div>
+<div class="result-code-form">
+<input autocomplete="off" id="studentResultCodeInput" inputmode="text" maxlength="6" placeholder="كود الطالب" type="text"/>
+<button class="action-btn btn-save" onclick="lookupResultByCode(false)" style="min-width:110px;" type="button">عرض 🔍</button>
+</div>
+<div id="studentResultDisplayArea"></div>
+</section>
+<section style="border:2px solid var(--accent-gold);border-radius:18px;padding:18px;background:rgba(255,255,255,.92);">
+<h3 style="margin:0 0 8px;color:var(--primary-dark);text-align:center;">🎓 نتيجة التمهيدي</h3>
+<div class="login-subtitle" style="margin-bottom:12px;">الاسم والصف والمدرس والعربي والحساب</div>
+<div class="result-code-form">
+<input autocomplete="off" id="preparatoryResultCodeInput" inputmode="text" maxlength="6" placeholder="كود التمهيدي" type="text"/>
+<button class="action-btn btn-warning" onclick="lookupResultByCode(true)" style="min-width:110px;" type="button">عرض 🔍</button>
+</div>
+<div id="preparatoryResultDisplayArea"></div>
+</section>
+</div>
+<button class="action-btn" onclick="showLoginScreen()" style="width:100%;background:linear-gradient(135deg,#7f8c8d,#566573);margin-top:18px;" type="button">🔙 رجوع لتسجيل الدخول</button>
+</div>
+<!-- شاشة تسجيل دخول الطالب/الطالبة بالكود -->
+<div class="login-card hidden" id="student-login-screen">
+<img alt="شعار معهد المجد" class="login-logo-img" onerror="handleImgError(this)" src="public/almajd-logo-round.png"/>
+<h2 class="login-header-text" style="font-size:1.55em;">متابعة ولي الأمر</h2>
+<div class="login-subtitle">اكتب كود الطالب/النتيجة الخاص بك لعرض بياناتك فقط</div>
+<div class="islamic-divider"><span>❖ 🕮 ❖</span></div>
+<div class="toast-msg" id="student-login-msg"></div>
+<div class="result-code-form">
+<input autocomplete="off" id="studentLoginCode" inputmode="text" maxlength="6" placeholder="اكتب كود التسجيل" type="text"/>
+<button class="action-btn btn-save" onclick="studentLogin()" style="min-width: 110px;" type="button">دخول 🔐</button>
+</div>
+<div id="studentPortalArea"></div>
+<button class="action-btn" onclick="showLoginScreen()" style="width:100%; background: linear-gradient(135deg, #7f8c8d, #566573); margin-top: 8px;" type="button">
+    🔙 رجوع
+  </button>
+</div>
+<!-- شاشة عرض النتيجة بالكود (بدون تسجيل دخول) -->
+<!-- شاشة تسجيل دخول الطالب/الطالبة بالكود -->
+<!-- واجهة التطبيق الرئيسية -->
+<div class="container hidden" id="app-screen">
+<div class="institute-header">
+<div class="header-brand">
+<img alt="شعار معهد المجد" class="header-logo" onerror="handleImgError(this)" src="public/almajd-logo-round.png"/>
+<div class="header-titles">
+<h1>مَعْهَدُ المَجْدِ</h1>
+<span>AL-MAJD INSTITUTE</span>
+</div>
+</div>
+<div style="text-align: left; font-size: 0.85em; opacity: 0.95;">
+      نظام الإدارة والتقييم والتربية
+    </div>
+</div>
+<div class="user-bar">
+<div class="user-info">
+      أهلاً بك: <strong id="teacher-name-display" style="color: var(--on-dark-gold);"></strong> |
+      الصف: <span id="teacher-class-display"></span> | المركز: <span id="teacher-center-display"></span>
+</div>
+<button class="action-btn btn-danger" onclick="handleLogout()" style="min-width: auto; padding: 6px 16px; font-size: 0.82em;" type="button">تسجيل خروج 🚪</button>
+</div>
+<div class="toast-msg" id="app-msg"></div>
+<div class="menu-overlay" id="menu-overlay" onclick="closeMainMenu()"></div>
+<button aria-expanded="false" aria-label="فتح قائمة القوائم" class="main-menu-handle" id="main-menu-handle" onclick="toggleMainMenu(event)" type="button">
+<span aria-hidden="true" class="menu-icon"><i></i><i></i><i></i></span>
+<span class="menu-handle-text">القوائم</span>
+<span aria-hidden="true" class="menu-handle-dot"></span>
+</button>
+<div class="app-main-layout">
+<aside aria-hidden="true" class="sidebar-nav" id="main-menu-drawer">
+<div class="menu-drawer-head">
+<div class="menu-drawer-brand"><span class="menu-brand-icon"><img alt="شعار معهد المجد" src="public/almajd-logo-round.png"/></span><div><strong>قائمة القوائم</strong><small>تنقّل سريع داخل النظام</small></div></div>
+<button aria-label="إغلاق القائمة" class="sidebar-close-btn" onclick="closeMainMenu()" type="button">×</button>
+</div>
+<div class="menu-drawer-line"></div>
+<div class="tabs">
+<button class="tab-btn active" onclick="switchTab('daily-tab', event)" type="button">📝 الرصد اليومي</button>
+<button class="tab-btn hidden" id="status-tab-btn" onclick="switchTab('status-tab', event)" type="button">🔍 حالة الرصد</button>
+<div class="reports-menu-wrap hidden" id="reports-menu-wrap">
+<button class="tab-btn reports-toggle" id="reports-main-btn" onclick="toggleReportsMenu(event)" type="button">
+            📊 التقارير <span class="reports-chevron">⌄</span>
+</button>
+<div class="reports-submenu" id="reports-submenu">
+<button class="tab-btn" id="weekly-tab-btn" onclick="switchTab('weekly-tab', event)" type="button">📊 التقرير الأسبوعي</button>
+<button class="tab-btn" id="sheeta-tab-btn" onclick="switchTab('sheeta-tab', event)" type="button">🗂️ الشيتة</button>
+<button class="tab-btn" id="reports-tab-btn" onclick="switchTab('reports-tab', event)" type="button">📅 التقرير الشهري</button>
+<button class="tab-btn" id="manager-tab-btn" onclick="switchTab('manager-tab', event)" type="button">👁️ متابعة الصفوف</button>
+<button class="tab-btn hidden" id="attendance-tab-btn" onclick="switchTab('attendance-tab', event)" type="button">📋 حضور 20 يوم</button>
+<button class="tab-btn" id="top-students-tab-btn" onclick="switchTab('top-students-tab', event)" type="button">🏆 الأوائل</button>
+<button class="tab-btn hidden" id="analysis-tab-btn" onclick="openStudentDataAnalysis(); closeMainMenu()" type="button">📈 تحليل البيانات</button>
+</div>
+</div>
+<div class="reports-menu-wrap hidden" id="sheikh-recordings-menu-wrap">
+<button class="tab-btn reports-toggle" id="sheikh-recordings-menu-btn" onclick="toggleSheikhRecordingsMenu(event)" type="button">📋 تسجيلات الشيوخ <span class="reports-chevron">⌄</span></button>
+<div class="reports-submenu" id="sheikh-recordings-submenu">
+<button class="tab-btn hidden" id="sheikh-registration-tab-btn" onclick="switchTab('sheikh-registration-tab', event)" type="button">📋 تسجيل الشيوخ</button>
+<button class="tab-btn" id="notes-tab-btn" onclick="switchTab('notes-tab', event)" type="button">🗒️ الملاحظات</button>
+</div>
+</div>
+<button class="tab-btn hidden" id="admin-tab-btn" onclick="switchTab('admin-tab', event)" style="background-color: var(--warning-color); color: white;" type="button">⚙️ الإدارة</button>
+
+<div class="reports-menu-wrap hidden" id="expenses-menu-wrap">
+<button class="tab-btn reports-toggle" id="payments-tab-btn" onclick="toggleExpensesMenu(event)" type="button" style="background-color:#0d9488;color:white;">💰 المصاريف <span class="reports-chevron">⌄</span></button>
+<div class="reports-submenu" id="expenses-submenu">
+<button class="tab-btn" id="payments-entry-tab-btn" onclick="switchTab('payments-tab', event)" type="button">💰 تسجيل المصاريف</button>
+<button class="tab-btn" id="payment-report-tab-btn" onclick="switchTab('payment-report-tab', event)" type="button">🧾 مقرر المصاريف</button>
+<button class="tab-btn" id="total-expenses-tab-btn" onclick="switchTab('total-expenses-tab', event)" type="button">📊 إجمالي المصاريف</button>
+</div>
+</div>
+</div>
+</aside>
+<main class="content-area">
+<!-- 1. تبويب الرصد اليومي -->
+<div class="tab-content active" id="daily-tab">
+<!-- إعدادات مخفية تُضبط تلقائياً من النظام -->
+<div aria-hidden="true" class="daily-hidden-field">
+<div class="form-group">
+<label>تاريخ الرصد:</label>
+<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+<button class="action-btn btn-warning" onclick="changeDailyRecordDate(-1)" title="اليوم السابق" type="button">◀ السابق</button>
+<input id="recordDate" onchange="changeDailyRecordDate(0)" style="flex:1;min-width:160px" type="date"/>
+<button class="action-btn btn-warning" onclick="changeDailyRecordDate(1)" title="اليوم التالي" type="button">التالي ▶</button>
+<button class="action-btn btn-export" onclick="goDailyRecordToday()" type="button">اليوم</button>
+</div>
+<small id="daily-record-date-note" style="display:block;margin-top:6px;opacity:.85">يمكن للمعلم اختيار أي تاريخ سابق لتسجيل الرصد المتأخر.</small>
+</div>
+<input id="daySelect" type="text"/>
+<select id="classSelect" onchange="updateStudentListDropdown(); updateFifthGradeFields(this.value);">
+<option value="تمهيدي">تمهيدي</option><option value="أولى - أولاد">أولى - أولاد</option><option value="أولى - بنات">أولى - بنات</option>
+<option value="ثانية - أولاد">ثانية - أولاد</option><option value="ثانية - بنات">ثانية - بنات</option>
+<option value="ثالثة - أولاد">ثالثة - أولاد</option><option value="ثالثة - بنات">ثالثة - بنات</option>
+<option value="رابعة - أولاد">رابعة - أولاد</option><option value="رابعة - بنات">رابعة - بنات</option>
+<option value="خامسة - أولاد">خامسة - أولاد</option><option value="خامسة - بنات">خامسة - بنات</option><option value="أولى شرعي">أولى شرعي</option>
+</select>
+</div>
+<div class="daily-student-start">
+<div class="card-view" style="margin-bottom:14px;">
+<h3 class="card-title">👤 اختيار الطالب / الطالبة</h3>
+<div class="daily-student-select-row">
+<div class="form-group">
+<label>الصف الدراسي:</label>
+<select id="dailyClassSelect" onchange="syncDailyClassAndStudents()">
+<option value="تمهيدي">تمهيدي</option><option value="أولى - أولاد">أولى - أولاد</option><option value="أولى - بنات">أولى - بنات</option>
+<option value="ثانية - أولاد">ثانية - أولاد</option><option value="ثانية - بنات">ثانية - بنات</option>
+<option value="ثالثة - أولاد">ثالثة - أولاد</option><option value="ثالثة - بنات">ثالثة - بنات</option>
+<option value="رابعة - أولاد">رابعة - أولاد</option><option value="رابعة - بنات">رابعة - بنات</option>
+<option value="خامسة - أولاد">خامسة - أولاد</option><option value="خامسة - بنات">خامسة - بنات</option><option value="أولى شرعي">أولى شرعي</option>
+</select>
+</div>
+<div class="form-group">
+<label>اسم الطالب/الطالبة:</label>
+<select id="studentNameSelect" onchange="showDailyStudentWorkspace();updateMainDailySaveButton_()">
+</select>
+</div>
+</div>
+<div class="daily-score-note" id="dailyStudentHint">اختر الصف أولاً لتظهر أسماء الطلاب المسجلين فيه، ثم اختر الاسم لفتح التايمر ودرجات الرصد.</div>
+<div aria-hidden="true" class="card-view hidden" id="sharia-daily-card" style="margin-top:14px;border-top:4px solid var(--accent-gold);">
+<h3 class="card-title">📚 رصد درجات الشرعي</h3>
+<div class="form-grid">
+<div class="form-group"><label>الحضور:</label><input id="shariaAttendance" max="10" min="0" placeholder="10 حاضر / 0 غياب" type="number" value="10"/></div>
+<div class="form-group"><label>المقرر:</label><input id="shariaSubject" placeholder="اكتب مقرر اليوم" type="text"/></div>
+<div class="form-group"><label>السلوك:</label><input id="shariaBehavior" max="10" min="0" placeholder="0-10" type="number" value="10"/></div>
+<div class="form-group"><label>درجة الامتحان (من 100):</label><input id="shariaExamScore" max="100" min="0" placeholder="0-100" type="number"/></div>
+</div>
+<div class="btn-group">
+<button class="action-btn btn-save" onclick="saveShariaGrade()" type="button">💾 حفظ درجة الشرعي</button>
+<button class="action-btn btn-danger" onclick="markShariaAbsent()" type="button">🚫 غياب</button>
+</div>
+<div class="toast-msg" id="sharia-save-msg"></div>
+</div>
+</div>
+</div>
+<div class="daily-only-workspace" id="daily-workspace">
+<div class="daily-timer-card">
+<div class="daily-timer-head">
+<h3 class="daily-timer-title">⏱️ وقت التسميع: <span id="dailyTimerStudent">-</span></h3>
+<div style="color:var(--text-muted);font-weight:700;font-size:.86em;">اختر نوع التسميع ثم ابدأ</div>
+</div>
+<div class="daily-type-grid">
+<button class="daily-type-btn active" data-type="new" onclick="selectDailyTimerType('new')" type="button">الجديد<span class="daily-type-time" id="dailyTypeTime-new">لم يُسجل بعد</span></button>
+<button class="daily-type-btn" data-type="old" onclick="selectDailyTimerType('old')" type="button">الماضي<span class="daily-type-time" id="dailyTypeTime-old">لم يُسجل بعد</span></button>
+<button class="daily-type-btn" data-type="recitation" onclick="selectDailyTimerType('recitation')" type="button">التلاوة<span class="daily-type-time" id="dailyTypeTime-recitation">لم يُسجل بعد</span></button>
+</div>
+<div class="daily-selected-timer-box" id="dailySelectedTimerBox">
+<div class="daily-selected-timer-label" id="dailySelectedTimerLabel">✍️ وقت الجديد</div>
+<div class="daily-timer-display daily-selected-timer-display" id="dailyTimerDisplay">00:00:00</div>
+<div aria-label="إدخال وقت التسميع يدويًا" class="daily-manual-time-fields" dir="ltr">
+<label class="daily-manual-time-field" for="dailyTimeHours"><span>ساعة</span><input id="dailyTimeHours" inputmode="numeric" max="99" min="0" oninput="updateDailyManualTime()" step="1" type="number" value="0"/></label>
+<label class="daily-manual-time-field" for="dailyTimeMinutes"><span>دقيقة</span><input id="dailyTimeMinutes" inputmode="numeric" max="59" min="0" oninput="updateDailyManualTime()" step="1" type="number" value="0"/></label>
+<label class="daily-manual-time-field" for="dailyTimeSeconds"><span>ثانية</span><input id="dailyTimeSeconds" inputmode="numeric" max="59" min="0" oninput="updateDailyManualTime()" step="1" type="number" value="0"/></label>
+</div>
+<div class="daily-score-note" style="text-align:center;">اكتب وقت التسميع يدويًا بالساعات والدقائق والثواني، ثم احفظ الدرجة.</div>
+</div>
+<div class="daily-type-status" id="dailyTimerStatus">جاهز لتسميع الجديد</div>
+</div>
+<div class="daily-scores-card">
+<h3 class="daily-scores-title">📝 الدرجات العادية</h3>
+<div class="daily-score-note" id="daily-score-time-summary" style="margin-top:-6px;margin-bottom:12px;">عند حفظ الوقت سيظهر بجوار الدرجة: تم التسميع في …</div>
+<div aria-label="اختيار نوع الرصد" class="daily-grade-type-selector">
+<button class="daily-grade-type-btn active" data-grade-type="new" onclick="selectDailyGradeType('new')" type="button">📖 الجديد</button>
+<button class="daily-grade-type-btn" data-grade-type="old" onclick="selectDailyGradeType('old')" type="button">📚 الماضي</button>
+<button class="daily-grade-type-btn" data-grade-type="recitation" onclick="selectDailyGradeType('recitation')" type="button">🎙️ التلاوة</button>
+</div>
+<div class="daily-score-note" id="daily-selected-grade-note">رصد الجديد: اكتب بيانات الجديد ثم اضغط حفظ الجديد.</div>
+<div class="daily-error-counters" id="daily-error-counters">
+<div class="daily-error-counter">
+<div class="counter-label">❌ أخطاء</div>
+<div class="counter-value" id="daily-counter-errors">0</div>
+<div class="daily-counter-arrows">
+<button aria-label="إضافة خطأ" class="daily-counter-arrow" onclick="event.preventDefault();dailyIncrementCounter('errors');return false;" type="button">▲</button>
+<button aria-label="حذف خطأ" class="daily-counter-arrow" onclick="event.preventDefault();dailyDecrementCounter('errors');return false;" type="button">▼</button>
+</div>
+<div class="counter-weight">درجة كاملة</div>
+</div>
+<div class="daily-error-counter">
+<div class="counter-label">◌ تشكيل</div>
+<div class="counter-value" id="daily-counter-tashkeel">0</div>
+<div class="daily-counter-arrows">
+<button aria-label="إضافة تشكيل" class="daily-counter-arrow" onclick="event.preventDefault();dailyIncrementCounter('tashkeel');return false;" type="button">▲</button>
+<button aria-label="حذف تشكيل" class="daily-counter-arrow" onclick="event.preventDefault();dailyDecrementCounter('tashkeel');return false;" type="button">▼</button>
+</div>
+<div class="counter-weight">نصف درجة</div>
+</div>
+<div class="daily-error-counter">
+<div class="counter-label">🔁 تردد</div>
+<div class="counter-value" id="daily-counter-repetition">0</div>
+<div class="daily-counter-arrows">
+<button aria-label="إضافة تردد" class="daily-counter-arrow" onclick="event.preventDefault();dailyIncrementCounter('repetition');return false;" type="button">▲</button>
+<button aria-label="حذف تردد" class="daily-counter-arrow" onclick="event.preventDefault();dailyDecrementCounter('repetition');return false;" type="button">▼</button>
+</div>
+<div class="counter-weight">ربع درجة</div>
+</div>
+</div>
+<div class="daily-score-note" id="daily-score-auto-note">اضغط على الجديد أو الماضي أو التلاوة لإظهار العدادات. كل ضغطة تغيّر العدد بمقدار واحد.</div>
+<div class="form-grid">
+<div class="form-group"><label>الحضور (10):</label><input id="attendance" max="10" min="0" placeholder="0-10" required="" type="number"/></div>
+<div class="form-group" style="grid-column:1/-1;">
+<label>السلوك (10):</label>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+<input id="behavior" max="10" min="0" readonly="" required="" style="max-width:90px;" type="number" value="10">
+<button class="action-btn btn-warning" onclick="toggleBehaviorPanel('daily')" style="padding:6px 12px;font-size:.82em;min-width:auto;" type="button">📋 اختيار سبب الخصم إن وُجد</button>
+</input></div>
+<div class="daily-score-note" id="daily-behavior-summary">لا يوجد خصم — الدرجة: 10/10</div>
+<div class="behavior-reason-grid" id="daily-behavior-grid"></div>
+</div>
+<div class="form-group sharia-only-field" id="shariaSubjectField"><label>مقرر:</label><input id="shariaNormalSubject" placeholder="اكتب المقرر" type="text"/></div>
+<div class="form-group sharia-only-field" id="shariaExamField"><label>درجة الامتحان (من 100):</label><input id="shariaNormalExam" max="100" min="0" placeholder="0-100" type="number"/></div>
+<div class="form-group fifth-hide-on-class"><label>الجديد (10):<span class="daily-score-time" id="newLessonTimeLabel"></span></label><input class="daily-grade-input daily-auto-grade" disabled="" id="newLesson" max="10" min="0" oninput="enforceDailyRecitationGrade('new')" placeholder="الدرجة تلقائيًا حسب الأخطاء والتشكيل والتردد" readonly="" required="" type="number"/></div>
+<div class="form-group fifth-hide-on-class"><label>مقرر الجديد اليوم <span style="color:var(--danger-color);">*</span>:</label><input id="newTopicToday" placeholder="اكتب مقرر الجديد اليوم..." required="" type="text"/></div>
+<div class="form-group fifth-hide-on-class"><label>عدد الصفحات (الجديد):</label><input id="newPagesCount" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="اكتب عدد الصفحات بالأرقام فقط" required="" type="text"/></div>
+<div class="form-group fifth-hide-on-class"><label>مقرر الجديد الذي تم تسميعه <span style="color:var(--danger-color);">*</span>:</label><input id="newTopicRecited" placeholder="اكتب مقرر الجديد الذي تم تسميعه..." required="" type="text"/></div>
+<div class="form-group fifth-hide-on-class "><label>عدد التسميع (الجديد):</label><select id="newRecitationCount" onchange="updateDailyRecitationGrade('new')" required=""><option selected="" value="1">مرة</option><option value="2">مرتين</option><option value="3">ثلاث مرات</option></select></div>
+<div class="form-group fifth-hide-on-class"><label>الماضي (10):<span class="daily-score-time" id="oldRevisionTimeLabel"></span></label><input class="daily-grade-input daily-auto-grade" disabled="" id="oldRevision" max="10" min="0" oninput="enforceDailyRecitationGrade('old')" placeholder="الدرجة تلقائيًا حسب الأخطاء والتشكيل والتردد" readonly="" required="" type="number"/></div>
+<div class="form-group fifth-hide-on-class"><label>مقرر الماضي اليوم <span style="color:var(--danger-color);">*</span>:</label><input id="oldTopicToday" placeholder="اكتب مقرر الماضي اليوم..." required="" type="text"/></div>
+<div class="form-group fifth-hide-on-class"><label>عدد الصفحات (الماضي):</label><input id="oldPagesCount" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="اكتب عدد الصفحات بالأرقام فقط" required="" type="text"/></div>
+<div class="form-group fifth-hide-on-class"><label>مقرر الماضي الذي تم تسميعه <span style="color:var(--danger-color);">*</span>:</label><input id="oldTopicRecited" placeholder="اكتب مقرر الماضي الذي تم تسميعه..." required="" type="text"/></div>
+<div class="form-group fifth-hide-on-class "><label>عدد التسميع (الماضي):</label><select id="oldRecitationCount" onchange="updateDailyRecitationGrade('old')" required=""><option selected="" value="1">مرة</option><option value="2">مرتين</option><option value="3">ثلاث مرات</option></select></div>
+<div class="form-group"><label>التلاوة (10):<span class="daily-score-time" id="recitationTimeLabel"></span></label><input class="daily-grade-input daily-auto-grade" disabled="" id="recitation" max="10" min="0" oninput="enforceDailyRecitationGrade('recitation')" placeholder="الدرجة تلقائيًا حسب الأخطاء والتشكيل والتردد" readonly="" required="" type="number"/></div>
+<div class="form-group"><label>مقرر التلاوة اليوم <span style="color:var(--danger-color);">*</span>:</label><input id="recitationTopicToday" placeholder="اكتب مقرر التلاوة اليوم..." required="" type="text"/></div>
+<div class="form-group"><label>عدد الصفحات/الأجزاء (التلاوة):</label><input id="recitationPagesCount" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="اكتب عدد الصفحات أو الأجزاء بالأرقام فقط" required="" type="text"/></div>
+<div class="form-group"><label>مقرر التلاوة الذي تم تسميعه <span style="color:var(--danger-color);">*</span>:</label><input id="recitationTopicRecited" placeholder="اكتب مقرر التلاوة الذي تم تسميعه..." required="" type="text"/></div>
+<div class="form-group "><label>عدد التسميع (التلاوة):</label><select id="recitationRecitationCount" onchange="updateDailyRecitationGrade('recitation')" required=""><option selected="" value="1">مرة</option><option value="2">مرتين</option><option value="3">ثلاث مرات</option></select></div>
+<div class="form-group fifth-hide-on-class"><label>الواجب (10):</label><input id="homework" max="10" min="0" placeholder="0-10" required="" type="number"/></div>
+<div class="form-group fifth-hide-on-class"><label>📖 التجويد (10) — يُضاف إلى المجموع:</label><input id="tajweed" max="10" min="0" placeholder="0-10" required="" type="number"/></div>
+</div>
+<div class="btn-group">
+<button class="action-btn btn-save" onclick="addGrade()" type="button">💾 حفظ</button>
+<button class="action-btn btn-danger" id="markAbsentBtn" onclick="markAbsent()" type="button">🚫 غياب (صفر لليوم كامل)</button>
+<button class="action-btn btn-export" id="dailyExportBtn" onclick="exportToExcel('gradesTable', 'الرصد_اليومي')" type="button">📊 تصدير إكسل</button>
+</div>
+</div>
+<div class="search-box">
+<input id="searchDaily" oninput="renderDailyTable()" placeholder="🔍 بحث باسم الطالب..." type="text"/>
+<input id="filterDateDaily" onchange="renderDailyTable()" style="flex:1;" title="اكتب أو اختر التاريخ لعرض درجات هذا اليوم" type="date"/>
+<button class="action-btn btn-warning" id="togglePreviousBtn" onclick="togglePreviousRecords()" style="flex:none;padding:8px 12px;" type="button">عرض الأيام السابقة</button>
+</div>
+<div class="table-responsive">
+<table id="gradesTable">
+<thead>
+<tr>
+<th>التاريخ واليوم</th><th>الصف</th><th>المعلم/المعلمة</th><th>اسم الطالب</th>
+<th>الحضور</th><th>السلوك</th><th class="fifth-hide-on-class">الجديد</th><th class="fifth-hide-on-class">وقت الجديد</th><th class="fifth-hide-on-class">مقرر الجديد اليوم</th><th class="fifth-hide-on-class">مقرر الجديد الذي تم تسميعه</th><th class="fifth-hide-on-class">الماضي</th><th class="fifth-hide-on-class">وقت الماضي</th><th class="fifth-hide-on-class">مقرر الماضي اليوم</th><th class="fifth-hide-on-class">مقرر الماضي الذي تم تسميعه</th><th>التلاوة</th><th>وقت التلاوة</th><th>مقرر التلاوة اليوم</th><th>مقرر التلاوة الذي تم تسميعه</th><th class="fifth-hide-on-class">الواجب</th><th class="fifth-hide-on-class">التجويد</th><th>المجموع من 70</th><th>إجراء</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- 2. تبويب متابعة حالة وإنجاز رصد الفصول -->
+<div class="tab-content" id="status-tab">
+<div class="card-view">
+<h3 class="card-title">🔍 متابعة حالة إكمال ورصد درجات الفصول</h3>
+<p style="font-size: 0.9em; color: #555; margin-bottom: 15px;">
+            تُظهر هذه القائمة موقف كل فصل من رصد درجات الطلاب لليوم المحدد، والطلاب الذين لم تُسجّل درجاتهم بعد.
+          </p>
+<div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end;">
+<div class="form-group">
+<label>تاريخ الرصد المراد تفقده:</label>
+<input id="statusDate" onchange="renderClassStatusTable(); hideUnrecordedDetails();" type="date"/>
+</div>
+<div class="form-group">
+<button class="action-btn btn-save" onclick="renderClassStatusTable()" type="button">🔄 تحديث حالة الرصد</button>
+</div>
+</div>
+<div class="table-responsive" style="margin-top: 15px;">
+<table id="classStatusTable">
+<thead>
+<tr>
+<th>اسم الصف الدراسي</th>
+<th>إجمالي الطلاب</th>
+<th>تم رصدهم اليوم</th>
+<th>حالة الرصد</th>
+<th>الطلاب المتبقيين / التفاصيل</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+<div class="card-view hidden" id="unrecordedDetailsCard" style="border-top: 4px solid var(--danger-color);">
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+<h4 style="margin:0; color:var(--danger-color); font-family:'Amiri', serif; font-size:1.2em;">
+              ⚠️ قائمة الطلاب الذين لم يتم تسجيل درجاتهم في: <span id="unrecordedClassName" style="color:var(--primary-dark);"></span>
+</h4>
+<button class="action-btn btn-danger" onclick="hideUnrecordedDetails()" style="min-width:auto; padding:4px 12px; font-size:0.85em;" type="button">إغلاق ✖</button>
+</div>
+<hr style="border:0; border-top:1px dashed #ccc; margin:12px 0;"/>
+<div id="unrecordedStudentsList"></div>
+</div>
+</div>
+<!-- 3. تبويب سجل الحضور لآخر 20 يوم -->
+<div class="tab-content" id="attendance-tab">
+<div class="card-view">
+<h3 class="card-title">📋 سجل الحضور والغياب لآخر 20 يوم</h3>
+<div class="form-grid">
+<div class="form-group">
+<label>تاريخ اليوم المرجعي:</label>
+<input id="attendanceEndDate" onchange="renderAttendanceTable()" type="date"/>
+</div>
+<div class="form-group">
+<label>الصف الدراسي:</label>
+<select id="attendanceClassSelect" onchange="renderAttendanceTable()">
+<option value="تمهيدي">تمهيدي</option><option value="أولى - أولاد">أولى - أولاد</option>
+<option value="أولى - بنات">أولى - بنات</option>
+<option value="ثانية - أولاد">ثانية - أولاد</option>
+<option value="ثانية - بنات">ثانية - بنات</option>
+<option value="ثالثة - أولاد">ثالثة - أولاد</option>
+<option value="ثالثة - بنات">ثالثة - بنات</option>
+<option value="رابعة - أولاد">رابعة - أولاد</option>
+<option value="رابعة - بنات">رابعة - بنات</option>
+<option value="خامسة - أولاد">خامسة - أولاد</option>
+<option value="خامسة - بنات">خامسة - بنات</option>
+<option value="أولى شرعي">أولى شرعي</option>
+</select>
+</div>
+</div>
+<div class="btn-group">
+<button class="action-btn btn-save" onclick="renderAttendanceTable()" type="button">🔄 تحديث كشف الحضور</button>
+<button class="action-btn btn-export" onclick="exportToExcel('attendanceTable', 'كشف_الحضور_20_يوم')" type="button">📊 تصدير إكسل</button>
+<button class="action-btn btn-warning" onclick="window.print()" type="button">🖨️ طباعة الكشف</button>
+</div>
+<div class="table-responsive">
+<table id="attendanceTable">
+<thead></thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- 4. التقرير الأسبوعي -->
+<div class="tab-content" id="weekly-tab">
+<div class="card-view">
+<h3 class="card-title">📊 التقرير الأسبوعي الشامل</h3>
+<div class="form-grid">
+<div class="form-group" style="grid-column: span 2;">
+<label>اختر الأسبوع:</label>
+<select id="weekSelect" onchange="renderWeeklyTable()" style="font-weight:bold; color:var(--primary-dark);">
+</select>
+</div>
+<div class="form-group">
+<label>الصف:</label>
+<select id="weeklyClassSelect" onchange="renderWeeklyTable()">
+<option value="تمهيدي">تمهيدي</option><option value="أولى - أولاد">أولى - أولاد</option>
+<option value="أولى - بنات">أولى - بنات</option>
+<option value="ثانية - أولاد">ثانية - أولاد</option>
+<option value="ثانية - بنات">ثانية - بنات</option>
+<option value="ثالثة - أولاد">ثالثة - أولاد</option>
+<option value="ثالثة - بنات">ثالثة - بنات</option>
+<option value="رابعة - أولاد">رابعة - أولاد</option>
+<option value="رابعة - بنات">رابعة - بنات</option>
+<option value="خامسة - أولاد">خامسة - أولاد</option>
+<option value="خامسة - بنات">خامسة - بنات</option>
+<option value="أولى شرعي">أولى شرعي</option>
+</select>
+</div>
+</div>
+<div class="btn-group">
+<button class="action-btn btn-save" onclick="renderWeeklyTable()" type="button">🔄 تحديث التقرير</button>
+<button class="action-btn btn-export" onclick="exportToExcel('weeklyTable', 'التقرير_الأسبوعي')" type="button">📊 تصدير إكسل</button>
+<button class="action-btn btn-warning" onclick="window.print()" type="button">🖨️ طباعة</button>
+</div>
+<div class="table-responsive">
+<table id="weeklyTable">
+<thead>
+<tr>
+<th style="min-width: 150px;">اسم الطالب/الطالبة</th>
+<th>الأحد (70)</th>
+<th>الاثنين (70)</th>
+<th>الثلاثاء (70)</th>
+<th>الأربعاء (70)</th>
+<th>الخميس (70)</th>
+<th>مجموع الأسبوع (من 350)</th>
+<th>متوسط الأسبوع (من 70)</th>
+<th>مجموع التجويد (خارج المجموع)</th>
+<th>نسبة الحضور (%)</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+<div class="chart-wrap" style="margin-top:18px; background:#fff; border-radius:12px; padding:14px;">
+<h4 style="color:var(--primary-dark); margin:0 0 10px;">📈 رسم بياني لمتوسط الأسبوع لكل طالب</h4>
+<canvas height="220" id="weeklyReportChart"></canvas>
+</div>
+</div>
+</div>
+<!-- 5. الشيتة العامة حسب الفترة -->
+<div class="tab-content" id="sheeta-tab">
+<div class="card-view">
+<h3 class="card-title">🗂️ الشيتة العامة</h3>
+<p style="margin-top:-8px;color:var(--text-muted);">جميع الطلاب مرتبين حسب نسبة الدرجات: أخضر من 70% إلى 100%، أصفر من 50% إلى أقل من 70%، وأحمر من 0% إلى أقل من 50%. وكل عمود من أعمدة الخانات (الجديد، الماضي، التلاوة، الحضور، السلوك، الواجب) متلوّن بنسبة الخانة نفسها بنفس التقسيم.</p>
+<div class="form-grid sheeta-controls">
+<div class="form-group">
+<label for="sheetaClassSelect">الفصل:</label>
+<select id="sheetaClassSelect" onchange="renderSheetaTable()">
+<option value="">كل الفصول</option>
+<option value="أولى - أولاد">أولى - أولاد</option><option value="أولى - بنات">أولى - بنات</option>
+<option value="ثانية - أولاد">ثانية - أولاد</option><option value="ثانية - بنات">ثانية - بنات</option>
+<option value="ثالثة - أولاد">ثالثة - أولاد</option><option value="ثالثة - بنات">ثالثة - بنات</option>
+<option value="رابعة - أولاد">رابعة - أولاد</option><option value="رابعة - بنات">رابعة - بنات</option>
+<option value="خامسة - أولاد">خامسة - أولاد</option><option value="خامسة - بنات">خامسة - بنات</option>
+</select>
+</div>
+<div class="form-group">
+<label for="sheetaPeriodSelect">الفترة:</label>
+<select id="sheetaPeriodSelect" onchange="renderSheetaTable()">
+<option value="day">شيتة اليوم</option>
+<option value="week">شيتة الأسبوع</option>
+<option value="month">شيتة الشهر</option>
+<option value="all">كل الأيام — من أول يوم تسجيل</option>
+</select>
+</div>
+<div class="form-group sheeta-period-control" data-sheeta-period="day">
+<label for="sheetaDate">اليوم:</label>
+<input id="sheetaDate" onchange="renderSheetaTable()" type="date"/>
+</div>
+<div class="form-group hidden sheeta-period-control" data-sheeta-period="week">
+<label for="sheetaWeekSelect">الأسبوع:</label>
+<select id="sheetaWeekSelect" onchange="renderSheetaTable()"></select>
+</div>
+<div class="form-group hidden sheeta-period-control" data-sheeta-period="month">
+<label for="sheetaMonth">الشهر:</label>
+<select id="sheetaMonth" onchange="renderSheetaTable()">
+<option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option>
+<option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option>
+<option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option>
+<option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option>
+</select>
+</div>
+<div class="form-group hidden sheeta-period-control" data-sheeta-period="month">
+<label for="sheetaYear">السنة:</label>
+<input id="sheetaYear" onchange="renderSheetaTable()" type="number"/>
+</div>
+</div>
+<div class="btn-group">
+<button class="action-btn btn-save" onclick="renderSheetaTable()" type="button">🔄 تحديث الشيتة</button>
+<button class="action-btn btn-export" onclick="exportToExcel('sheetaTable', 'الشيتة_العامة')" type="button">📊 تصدير إكسل</button>
+<button class="action-btn btn-export" onclick="exportSheetaAllClassesExcel()" type="button">📚 تصدير Excel مجمع</button>
+<button class="action-btn btn-export" onclick="exportSheetaFinalReportExcel()" type="button">📋 التقرير النهائي Excel</button>
+<button class="action-btn btn-warning" onclick="window.print()" type="button">🖨️ طباعة</button>
+</div>
+<div id="sheetaSummary" class="sheeta-summary" aria-live="polite"></div>
+<div class="sheeta-scroll-hint">↔ اسحب الجدول أفقيًا لعرض بقية الأعمدة: خانات الدرجات، أسباب الضعف والخطة</div>
+<div class="table-responsive sheeta-table-container">
+<table class="analysis-table sheeta-table" id="sheetaTable">
+<thead><tr><th>الترتيب</th><th>اسم الطالب</th><th>الفصل</th><th>الدرجة</th><th>النسبة</th><th>الأيام المسجلة</th><th>نسبة الحضور</th><th class="sheeta-metric-head" title="متوسط درجة الجديد من 10 في الفترة المختارة">الجديد</th><th class="sheeta-metric-head" title="متوسط درجة الماضي من 10 في الفترة المختارة">الماضي</th><th class="sheeta-metric-head" title="متوسط درجة التلاوة من 10 في الفترة المختارة">التلاوة</th><th class="sheeta-metric-head" title="متوسط درجة الحضور من 10 — الغياب بيتحسب صفر">الحضور (متوسط)</th><th class="sheeta-metric-head" title="متوسط درجة السلوك من 10 في الفترة المختارة">السلوك</th><th class="sheeta-metric-head" title="متوسط درجة الواجب من 10 في الفترة المختارة">الواجب</th><th>التصنيف</th><th>أسباب الضعف</th><th>الخطة</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- 5. التقرير الشهري -->
+<div class="tab-content" id="reports-tab">
+<div class="card-view">
+<h3 class="card-title">📅 التقرير الشهري الشامل (أيام الشهر من الأحد للخميس)</h3>
+<div class="form-grid">
+<div class="form-group">
+<label>الشهر:</label>
+<select id="reportMonth" onchange="renderMonthlyReport()">
+<option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option>
+<option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option>
+<option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option>
+<option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option>
+</select>
+</div>
+<div class="form-group">
+<label>السنة:</label>
+<input id="reportYear" onchange="renderMonthlyReport()" type="number" value="2026"/>
+</div>
+<div class="form-group">
+<label>الصف:</label>
+<select id="monthlyClassSelect" onchange="renderMonthlyReport()">
+<option value="تمهيدي">تمهيدي</option><option value="أولى - أولاد">أولى - أولاد</option>
+<option value="أولى - بنات">أولى - بنات</option>
+<option value="ثانية - أولاد">ثانية - أولاد</option>
+<option value="ثانية - بنات">ثانية - بنات</option>
+<option value="ثالثة - أولاد">ثالثة - أولاد</option>
+<option value="ثالثة - بنات">ثالثة - بنات</option>
+<option value="رابعة - أولاد">رابعة - أولاد</option>
+<option value="رابعة - بنات">رابعة - بنات</option>
+<option value="خامسة - أولاد">خامسة - أولاد</option>
+<option value="خامسة - بنات">خامسة - بنات</option>
+<option value="أولى شرعي">أولى شرعي</option>
+</select>
+</div>
+</div>
+<div class="btn-group">
+<button class="action-btn btn-save" onclick="renderMonthlyReport()" type="button">👁️ عرض التقرير</button>
+<button class="action-btn btn-export" onclick="exportToExcel('monthlyReportTable', 'التقرير_الشهري_التفصيلي')" type="button">📊 تصدير إكسل</button>
+<button class="action-btn btn-warning" onclick="window.print()" type="button">🖨️ طباعة</button>
+</div>
+<div class="table-responsive">
+<table id="monthlyReportTable">
+<thead></thead>
+<tbody></tbody>
+</table>
+</div>
+<div class="chart-wrap" style="margin-top:18px; background:#fff; border-radius:12px; padding:14px;">
+<h4 style="color:var(--primary-dark); margin:0 0 10px;">📈 رسم بياني لمتوسط الشهر لكل طالب</h4>
+<canvas height="220" id="monthlyReportChart"></canvas>
+</div>
+</div>
+</div>
+<!-- 6. تبويب متابعة الصفوف -->
+<div class="tab-content" id="manager-tab">
+<div class="tabs" id="manager-classes-tabs" style="border-bottom: 2px solid var(--manager-color); padding-bottom: 10px; flex-direction: row; overflow-x: auto;">
+
+<button class="tab-btn manager-active" onclick="switchManagerClass('أولى - أولاد', event)" type="button">أولى - أولاد</button>
+<button class="tab-btn" onclick="switchManagerClass('أولى - بنات', event)" type="button">أولى - بنات</button>
+<button class="tab-btn" onclick="switchManagerClass('ثانية - أولاد', event)" type="button">ثانية - أولاد</button>
+<button class="tab-btn" onclick="switchManagerClass('ثانية - بنات', event)" type="button">ثانية - بنات</button>
+<button class="tab-btn" onclick="switchManagerClass('ثالثة - أولاد', event)" type="button">ثالثة - أولاد</button>
+<button class="tab-btn" onclick="switchManagerClass('ثالثة - بنات', event)" type="button">ثالثة - بنات</button>
+<button class="tab-btn" onclick="switchManagerClass('رابعة - أولاد', event)" type="button">رابعة - أولاد</button>
+<button class="tab-btn" onclick="switchManagerClass('رابعة - بنات', event)" type="button">رابعة - بنات</button>
+<button class="tab-btn" onclick="switchManagerClass('خامسة - أولاد', event)" type="button">خامسة - أولاد</button>
+<button class="tab-btn" onclick="switchManagerClass('خامسة - بنات', event)" type="button">خامسة - بنات</button>
+<button class="tab-btn" onclick="switchManagerClass('أولى شرعي', event)" type="button">أولى شرعي</button>
+</div>
+<h3 style="color: var(--manager-color); text-align: center; border-bottom: 1px dashed #ccc; padding-bottom: 10px; font-family:'Amiri', serif;">
+          شاشة المراقبة المجمعة لـ: <span id="mgr-class-name" style="color:var(--danger-color);">أولى - أولاد</span>
+</h3>
+<div class="card-view">
+<div style="display:flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+<h4 style="color: var(--primary-dark); margin:0;">درجات اليوم المباشرة (<span id="mgr-today-date"></span>)</h4>
+<div>
+<button class="action-btn btn-export" onclick="exportToExcel('mgrDailyTable', 'متابعة_اليوم')" style="min-width: auto; padding: 5px 12px;" type="button">إكسل</button>
+<button class="action-btn btn-warning" onclick="window.print()" style="min-width: auto; padding: 5px 12px;" type="button">طباعة</button>
+</div>
+</div>
+<div class="table-responsive">
+<table id="mgrDailyTable">
+<thead>
+<tr><th>التاريخ</th><th>المعلم/المعلمة</th><th>اسم الطالب</th><th>حضور</th><th>سلوك</th><th>جديد</th><th>م. الجديد</th><th>ماضي</th><th>م. الماضي</th><th>تلاوة</th><th>م. التلاوة</th><th>واجب</th><th>تجويد</th><th>المجموع</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+<div class="card-view">
+<div style="display:flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 10px;">
+<h4 style="color: var(--primary-dark); margin:0;">التقرير الأسبوعي المجمع</h4>
+<button class="action-btn btn-export" onclick="exportToExcel('mgrWeeklyTable', 'متابعة_الأسبوع')" style="min-width: auto; padding: 5px 12px;" type="button">إكسل</button>
+</div>
+<div class="form-group" style="max-width: 260px; margin-bottom: 10px;">
+<select id="mgrWeekSelect" onchange="renderManagerView()"></select>
+</div>
+<div class="table-responsive">
+<table id="mgrWeeklyTable">
+<thead>
+<tr><th>اسم الطالب</th><th>الأحد</th><th>الاثنين</th><th>الثلاثاء</th><th>الأربعاء</th><th>الخميس</th><th>مجموع الأسبوع</th><th>متوسط الأسبوع</th><th>نسبة الحضور (%)</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+<div class="card-view">
+<div style="display:flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 10px;">
+<h4 style="color: var(--primary-dark); margin:0;">التقرير الشهري الشامل</h4>
+<button class="action-btn btn-export" onclick="exportToExcel('mgrMonthlyTable', 'متابعة_الشهر')" style="min-width: auto; padding: 5px 12px;" type="button">إكسل</button>
+</div>
+<div style="display: flex; gap: 10px; max-width: 320px; margin-bottom: 10px;">
+<select class="form-group" id="mgrMonthSelect" onchange="renderManagerView()">
+<option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option>
+<option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option>
+<option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option>
+<option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option>
+</select>
+<input class="form-group" id="mgrYearSelect" onchange="renderManagerView()" type="number" value="2026"/>
+</div>
+<div class="table-responsive">
+<table id="mgrMonthlyTable">
+<thead></thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- تبويب الأوائل -->
+<div class="tab-content" id="top-students-tab">
+<div class="card-view behavior-top-students-card">
+<h3 class="card-title">⭐ أوائل السلوك</h3>
+<p class="behavior-top-help">يظهر طالب واحد فقط من كل فصل حسب أعلى مجموع لدرجات السلوك في الفترة المحددة.</p>
+<div class="top-students-switcher behavior-top-switcher">
+<button class="top-period-btn active" onclick="switchBehaviorTopPeriod('week', event)" type="button">📆 سلوك الأسبوع</button>
+<button class="top-period-btn" onclick="switchBehaviorTopPeriod('month', event)" type="button">🗓️ سلوك الشهر</button>
+</div>
+<div class="top-period-panel" id="behavior-top-period-week">
+<div class="form-grid">
+<div class="form-group">
+<label>الأسبوع:</label>
+<input id="behaviorTopWeekDate" onchange="renderBehaviorTopStudents()" type="date"/>
+</div>
+</div>
+</div>
+<div class="top-period-panel hidden" id="behavior-top-period-month">
+<div class="form-grid">
+<div class="form-group">
+<label>الشهر:</label>
+<select id="behaviorTopMonth" onchange="renderBehaviorTopStudents()">
+<option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option>
+<option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option>
+<option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option>
+<option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option>
+</select>
+</div>
+<div class="form-group">
+<label>السنة:</label>
+<input id="behaviorTopYear" onchange="renderBehaviorTopStudents()" type="number" value="2026"/>
+</div>
+</div>
+</div>
+<div class="btn-group">
+<button class="action-btn btn-save" onclick="renderBehaviorTopStudents()" type="button">🔄 تحديث أوائل السلوك</button>
+</div>
+<div class="top-period-title" id="behaviorTopPeriodTitle"></div>
+<div class="classes-cards-grid" id="behaviorTopStudentsClasses"></div>
+</div>
+<div class="card-view">
+<h3 class="card-title">🏆 الأوائل</h3>
+<div class="top-students-switcher">
+<button class="top-period-btn active" onclick="switchTopPeriod('day', event)" type="button">📅 أوائل اليوم</button>
+<button class="top-period-btn" onclick="switchTopPeriod('week', event)" type="button">📆 أوائل الأسبوع</button>
+<button class="top-period-btn" onclick="switchTopPeriod('month', event)" type="button">🗓️ أوائل الشهر</button>
+</div>
+<div class="top-period-panel" id="top-period-day">
+<div class="form-grid">
+<div class="form-group">
+<label>التاريخ:</label>
+<input id="topStudentsDayDate" onchange="renderTopStudents()" type="date"/>
+</div>
+</div>
+</div>
+<div class="top-period-panel hidden" id="top-period-week">
+<div class="form-grid">
+<div class="form-group">
+<label>الأسبوع:</label>
+<input id="topStudentsWeekDate" onchange="renderTopStudents()" type="date"/>
+</div>
+</div>
+</div>
+<div class="top-period-panel hidden" id="top-period-month">
+<div class="form-grid">
+<div class="form-group">
+<label>الشهر:</label>
+<select id="topStudentsMonth" onchange="renderTopStudents()">
+<option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option>
+<option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option>
+<option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option>
+<option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option>
+</select>
+</div>
+<div class="form-group">
+<label>السنة:</label>
+<input id="topStudentsYear" onchange="renderTopStudents()" type="number" value="2026"/>
+</div>
+</div>
+</div>
+<div class="btn-group">
+<button class="action-btn btn-save" onclick="renderTopStudents()" type="button">🔄 تحديث الأوائل</button>
+</div>
+<div class="top-period-title" id="topStudentsPeriodTitle"></div>
+<div class="classes-cards-grid" id="topStudentsClasses"></div>
+</div>
+
+</div>
+<!-- 7. تبويب الملاحظات -->
+<div class="tab-content" id="notes-tab">
+<div class="card-view">
+<h3 class="card-title">🗒️ ملاحظات الطلاب</h3>
+<div class="notes-supervisor-readonly" style="display:none;color:#666;font-size:.9em;margin-top:6px;">👁️ المشرف يستطيع مشاهدة الملاحظات فقط.</div>
+<p style="font-size:.9em;color:#666;margin-top:-6px;">
+            اختر الصف ثم الطالب، واكتب الملاحظة واحفظها. المعلم يرى ملاحظات صفه، والإدارة ترى جميع الصفوف.
+          </p>
+<div class="form-grid">
+<div class="form-group">
+<label>الصف الدراسي:</label>
+<select id="notesClassSelect" onchange="updateNotesStudentList()"></select>
+</div>
+<div class="form-group">
+<label>الطالب/الطالبة:</label>
+<select id="notesStudentSelect"></select>
+</div>
+<div class="form-group">
+<label>تاريخ الملاحظة:</label>
+<input id="noteDate" type="date">
+</input></div>
+<div class="form-group" style="grid-column:span 2;">
+<label>الملاحظة:</label>
+<textarea id="noteText" placeholder="اكتب الملاحظة هنا..." rows="5"></textarea>
+</div>
+</div>
+<div class="btn-group">
+<button class="action-btn btn-save" onclick="saveNote()" type="button">💾 حفظ الملاحظة</button>
+<button class="action-btn btn-export" id="notesExportBtn" onclick="exportToExcel('notesTable','ملاحظات_الطلاب')" type="button">📊 تصدير إكسل</button>
+</div>
+</div>
+<div class="card-view">
+<div class="search-box">
+<input id="searchNotes" oninput="renderNotesTable()" placeholder="🔍 بحث في الملاحظات أو اسم الطالب..." type="text">
+</input></div>
+<div class="table-responsive notes-table">
+<table id="notesTable">
+<thead>
+<tr><th>التاريخ</th><th>الصف</th><th>الطالب</th><th>الملاحظة</th><th>المعلم/المعلمة</th><th>إجراء</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- تبويب المصروفات -->
+<div class="tab-content" id="payments-tab">
+<div class="card-view">
+<h3 class="card-title">💰 تسجيل المصاريف</h3>
+<p style="font-size:.9em;color:#666;margin-top:-6px;">
+            اختر الفصل ثم الطالب، وحدد الشهر المدفوع والمبلغ، ثم اضغط «تم الدفع» ليُحفظ في قاعدة البيانات ويظهر في سجل الطالب.
+          </p>
+<div class="form-grid">
+<div class="form-group">
+<label>الصف الدراسي:</label>
+<select id="paymentsClassSelect" onchange="updatePaymentsStudentList()"></select>
+</div>
+<div class="form-group">
+<label>الطالب/الطالبة:</label>
+<select id="paymentsStudentSelect" onchange="updatePaymentsStudentPaidMonths()"></select>
+</div>
+<div class="form-group">
+<label>الشهر المدفوع:</label>
+<select id="paymentsMonthSelect"></select>
+</div>
+<div class="form-group">
+<label>المبلغ المدفوع:</label>
+<input id="paymentsAmountInput" inputmode="numeric" min="0" placeholder="اكتب المبلغ بالأرقام فقط" step="1" type="number">
+</input></div>
+</div>
+<div id="payments-paid-months" style="font-size:.85em;color:#0d9488;margin-top:6px;"></div>
+<div class="btn-group">
+<button class="action-btn btn-save" onclick="savePaymentRecord()" type="button">✅ تم الدفع</button>
+</div>
+<div class="toast-msg" id="payments-msg"></div>
+</div>
+</div>
+
+<!-- قسم إجمالي المصاريف (قراءة فقط) -->
+<div class="tab-content" id="total-expenses-tab">
+  <div class="card-view">
+    <h3 class="card-title">💰 إجمالي المصاريف</h3>
+    <p style="font-size:.9em;color:#666;margin-top:-6px;">إجمالي الدفعات المسجلة للطلاب في الصفوف المعتمدة فقط.</p>
+    <div id="total-expenses-status" role="status" aria-live="polite" style="margin:10px 0;color:var(--text-muted);">افتح التقرير لتحميل البيانات.</div>
+    <div class="table-responsive notes-table" style="overflow-x:auto;">
+      <table id="totalExpensesTable" style="min-width:680px;width:100%;">
+        <thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th><th>الشيخ</th><th>إجمالي المبلغ المدفوع</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card-view" style="border-top:4px solid var(--accent-gold);">
+    <h3 class="card-title">💰 إجمالي المصاريف المدفوعة لجميع الطلاب</h3>
+    <div id="total-expenses-grand-total" style="font-size:1.45em;font-weight:800;color:var(--primary-dark);" aria-live="polite">—</div>
+  </div>
+</div>
+<!-- قسم مقرر المصاريف -->
+<div class="tab-content" id="payment-report-tab">
+<div class="card-view">
+<h3 class="card-title">🧾 مقرر المصاريف</h3>
+<p style="font-size:.9em;color:#666;margin-top:-6px;">
+            اختر الفصل ثم الطالب لعرض كل ما تم دفعه من شهور وتواريخ.
+          </p>
+<div class="form-grid">
+<div class="form-group">
+<label>الصف الدراسي:</label>
+<select id="paymentReportClassSelect" onchange="updatePaymentReportStudentList()"></select>
+</div>
+<div class="form-group">
+<label>الطالب/الطالبة:</label>
+<select id="paymentReportStudentSelect" onchange="renderPaymentReportTable()"></select>
+</div>
+</div>
+<div class="toast-msg" id="payment-report-msg"></div>
+</div>
+<div class="card-view">
+<div class="table-responsive notes-table">
+<table id="paymentReportTable">
+<thead>
+<tr><th>الشهر المدفوع</th><th>المبلغ</th><th>تاريخ الدفع</th><th>سجّل بواسطة</th><th>إجراءات</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- 7. تبويب لوحة التحكم والإدارة المتقدمة -->
+<div class="tab-content" id="admin-tab">
+
+<!-- ================= تحليل البيانات ================= -->
+<div class="student-analysis-section hidden" id="student-analysis-section">
+<div class="card-view">
+<div class="student-analysis-head">
+<div>
+<h3 class="card-title" style="margin-bottom:6px;">📊 تحليل مستوى الطالب</h3>
+<div class="student-analysis-muted" id="analysis-period-title"></div>
+</div>
+</div>
+<div class="student-analysis-filters">
+<div class="form-group">
+<label>الصف الدراسي:</label>
+<select id="analysisClassSelect" onchange="populateAnalysisStudents(); renderStudentDataAnalysis();"></select>
+</div>
+<div class="form-group">
+<label>اسم الطالب/الطالبة:</label>
+<select id="analysisStudentSelect" onchange="renderStudentDataAnalysis()"></select>
+</div>
+<div class="form-group">
+<label>الأسبوع المراد تحليله:</label>
+<select id="analysisWeekSelect" onchange="renderStudentDataAnalysis()"></select>
+</div>
+</div>
+<div class="analysis-summary-grid" id="analysis-summary-cards"></div>
+<div class="analysis-diagnosis" id="analysis-diagnosis"></div>
+<div class="analysis-time-card">
+<h4>⏱️ تحليل وقت التسميع وسرعة الصفحة</h4>
+<div class="table-responsive">
+<table class="analysis-table">
+<thead>
+<tr>
+<th>المقرر</th>
+<th>متوسط الدرجة</th>
+<th>إجمالي وقت التسميع</th>
+<th>عدد الصفحات/الأجزاء</th>
+<th>متوسط وقت الصفحة</th>
+<th>التقييم</th>
+</tr>
+</thead>
+<tbody id="analysis-time-body"></tbody>
+</table>
+</div>
+</div>
+<div class="analysis-charts-title">📈 الرسوم البيانية للدرجات — أيام الأسبوع المختار</div>
+<div class="analysis-charts-grid" id="analysis-charts-grid"></div>
+<div class="analysis-week-comparison">
+<h4>🔎 مقارنة الأسبوع الحالي بالأسبوع السابق</h4>
+<div class="table-responsive">
+<table class="analysis-table">
+<thead>
+<tr>
+<th>الدرجة</th>
+<th>الأسبوع السابق</th>
+<th>الأسبوع الحالي</th>
+<th>الفرق</th>
+<th>النتيجة</th>
+</tr>
+</thead>
+<tbody id="analysis-comparison-body"></tbody>
+</table>
+</div>
+</div>
+<div class="analysis-time-card" style="margin-top:18px;">
+<h4>🗂️ شيتة الأسبوع للطالب المختار</h4>
+<div id="weekly-sheet-selected-student" class="student-analysis-muted">اختر الطالب والأسبوع من أعلى التحليل، أو حدد تاريخًا لعرض يوم واحد.</div>
+<div class="form-grid weekly-sheet-controls">
+<div class="form-group">
+<label for="weeklySheetDateFilter">تاريخ يوم محدد (اليوم والشهر)</label>
+<input id="weeklySheetDateFilter" type="date" aria-label="اختر تاريخ اليوم المطلوب عرضه" onchange="renderWeeklySheetTable()"/>
+<small class="weekly-sheet-date-hint" id="weeklySheetDateHint" aria-live="polite">اختر تاريخًا لعرض يوم واحد، واترك الحقل فارغًا لعرض الأسبوع كاملًا.</small>
+</div>
+<div class="form-group">
+<button class="action-btn modal-cancel" onclick="clearWeeklySheetDateFilter()" type="button">عرض الأسبوع كاملًا</button>
+</div>
+</div>
+<div class="btn-group">
+<button class="action-btn btn-save" onclick="renderWeeklySheetTable()" type="button">🔄 تحديث الشيت</button>
+<button class="action-btn btn-export" onclick="exportToExcel('weeklySheetTable', 'شيتة_الأسبوع')" type="button">📊 تصدير إكسل</button>
+<button class="action-btn btn-warning" onclick="window.print()" type="button">🖨️ طباعة</button>
+</div>
+<div class="table-responsive">
+<table class="analysis-table" id="weeklySheetTable"><thead></thead><tbody></tbody></table>
+</div>
+</div>
+</div>
+</div>
+
+<div style="background: #eef7f2; padding: 18px; border-radius: 12px; margin-bottom: 22px; border: 1px solid #bce1ce; border-top: 4px solid var(--primary-color);">
+<h3 style="margin-top: 0; font-size: 1.15em; color: var(--primary-dark); font-family:'Amiri', serif;">📥 إضافة الطلاب (نسخ ولصق قائمة أسماء)</h3>
+<p style="font-size: 0.88em; color: #555; margin-bottom: 12px;">
+            يمكنك نسخ قائمة بالأسماء بالكامل من الإكسل أو الواتساب ولصقها هنا (كل اسم في سطر مستقل)، واختيار الصف لرفعهم جميعاً للسحابة مباشرة.
+          </p>
+<div class="form-grid">
+<div class="form-group" style="grid-column: span 2;">
+<label>قائمة أسماء الطلاب (اسم في كل سطر):</label>
+<textarea id="bulkStudentNames" placeholder="أدخل الأسماء هنا... مثال:
+أحمد محمد علي
+محمود حسن إبراهيم
+عمر خالد عبد الله" rows="5"></textarea>
+</div>
+<div class="form-group">
+<label>الصف الدراسي:</label>
+<select id="newStudentClass">
+<option value="تمهيدي">تمهيدي</option><option value="أولى - أولاد">أولى - أولاد</option>
+<option value="أولى - بنات">أولى - بنات</option>
+<option value="ثانية - أولاد">ثانية - أولاد</option>
+<option value="ثانية - بنات">ثانية - بنات</option>
+<option value="ثالثة - أولاد">ثالثة - أولاد</option>
+<option value="ثالثة - بنات">ثالثة - بنات</option>
+<option value="رابعة - أولاد">رابعة - أولاد</option>
+<option value="رابعة - بنات">رابعة - بنات</option>
+<option value="خامسة - أولاد">خامسة - أولاد</option>
+<option value="خامسة - بنات">خامسة - بنات</option>
+<option value="أولى شرعي">أولى شرعي</option>
+</select>
+</div>
+</div>
+<button class="action-btn btn-save" onclick="addBulkStudents()" type="button">+ رفع جميع الأسماء للسحابة</button>
+</div>
+<div style="background: #fdf9f0; padding: 18px; border-radius: 12px; margin-bottom: 22px; border: 1px solid var(--accent-gold-light); border-top: 4px solid var(--accent-gold);">
+<h3 style="margin-top: 0; font-size: 1.15em; color: var(--primary-dark); font-family:'Amiri', serif;">🎓 تحويل الدرجات (نتائج الطلاب بالكود)</h3>
+<p style="font-size: 0.88em; color: #555; margin-bottom: 12px; line-height: 1.8;">
+            اارفع ملف إكسل لدرجات الشهر. الأعمدة الأساسية التي سيعرضها الموقع هي: الطالب بالكود، الاسم، السنة، المدرس، نسبة السرد، نسبة الشفوي، نسبة العربي، نسبة الحساب، المجموع الكلي العربي والحساب، المجموع الكلي للقرآن.  الموقع يولّد كوداً مستقلاً لكل نتيجة، ويجهّز النتيجة والكود داخل الصفحة الحالية، ثم ينزّل لك Excel يحتوي على جميع الأكواد والدرجات. يمكن للطالب كتابة الكود في خانة كود الطالب/النتيجة ليظهر له نفس التقرير.
+          </p>
+<div class="form-grid" style="margin-bottom:12px;">
+<div class="form-group">
+<label>شهر النتيجة:</label>
+<input id="resultMonthKey" type="month">
+</input></div>
+</div>
+<div class="btn-group">
+<input accept=".xlsx,.xls,.csv" id="studentsResultsExcelFile" onchange="handleTypedResultsExcelUpload(event, false)" style="display:none;" type="file">
+<input accept=".xlsx,.xls,.csv" id="preparatoryResultsExcelFile" onchange="handleTypedResultsExcelUpload(event, true)" style="display:none;" type="file"/>
+<button class="action-btn btn-save" id="btn-upload-student-results" onclick="document.getElementById('studentsResultsExcelFile').click(); return false;" type="button">📤 رفع اكسل الطلاب</button>
+<button class="action-btn btn-edit" id="btn-generate-student-results" onclick="generateStudentResultCodes(false); return false;" type="button">👨‍🎓 توليد اكواد الطلاب</button>
+<button class="action-btn btn-warning" id="btn-upload-prep-results" onclick="document.getElementById('preparatoryResultsExcelFile').click(); return false;" type="button">📤 رفع اكسل التمهيدي</button>
+<button class="action-btn btn-warning" id="btn-generate-prep-results" onclick="generateStudentResultCodes(true); return false;" type="button">🎓 توليد اكواد التمهيدي</button>
+<button class="action-btn btn-danger" id="btn-delete-all-results" onclick="deleteAllResults(); return false;" type="button">🗑️ مسح كل النتائج</button>
+</input></div>
+<div class="toast-msg" id="results-admin-msg"></div>
+<div id="results-admin-summary"></div>
+</div>
+<div style="background: #fff; padding: 18px; border-radius: 12px; margin-bottom: 22px; border: 1px solid var(--accent-gold-light);">
+<h3 style="margin-top: 0; font-size: 1.15em; color: var(--primary-dark); font-family:'Amiri', serif;">🏫 دليل الفصول المعين (معلمين ومساعدين وطلاب)</h3>
+<div class="classes-cards-grid" id="class-cards-container">
+</div>
+</div>
+<div style="background: #f8faf8; padding: 18px; border-radius: 12px; margin-bottom: 22px; border: 1px solid #ddd; border-top: 4px solid var(--accent-gold);">
+<h3 style="margin-top: 0; font-size: 1.15em; color: var(--primary-dark); font-family:'Amiri', serif;">إضافة معلم / معلمة جديد</h3>
+<div class="form-grid">
+<div class="form-group">
+<label>اسم المستخدم:</label>
+<input id="newTeacherUser" placeholder="اسم المستخدم" type="text"/>
+</div>
+<div class="form-group">
+<label>كلمة المرور:</label>
+<input id="newTeacherPass" placeholder="كلمة المرور" type="text"/>
+</div>
+<div class="form-group">
+<label>الصف المسند:</label>
+<select id="newTeacherClass">
+<option value="تمهيدي">تمهيدي</option><option value="أولى - أولاد">أولى - أولاد</option>
+<option value="أولى - بنات">أولى - بنات</option>
+<option value="ثانية - أولاد">ثانية - أولاد</option>
+<option value="ثانية - بنات">ثانية - بنات</option>
+<option value="ثالثة - أولاد">ثالثة - أولاد</option>
+<option value="ثالثة - بنات">ثالثة - بنات</option>
+<option value="رابعة - أولاد">رابعة - أولاد</option>
+<option value="رابعة - بنات">رابعة - بنات</option>
+<option value="خامسة - أولاد">خامسة - أولاد</option>
+<option value="خامسة - بنات">خامسة - بنات</option>
+<option value="أولى شرعي">أولى شرعي</option>
+<option value="الكل">مدير (جميع الصلاحيات)</option>
+</select>
+</div>
+<div class="form-group">
+<label>الدور/المركز:</label>
+<select id="newTeacherCenter">
+<option value="رئيسي">معلم رئيسي</option>
+<option value="مساعد">معلم مساعد</option>
+<option value="مشرف">مشرف</option>
+<option value="الكل">مدير نظام</option>
+</select>
+</div>
+</div>
+<button class="action-btn btn-save" onclick="addTeacher()" type="button">+ حفظ المعلم / المعلمة</button>
+</div>
+<div class="card-view" style="border-top:4px solid var(--primary-color); margin-bottom:22px;">
+<h3 class="card-title">✏️ إمكانية التعديل</h3>
+<p style="font-size:.88em;color:#666;line-height:1.8;margin-top:-6px;">من هنا تحدد الفصول التي يُسمح لها بإظهار خانة تاريخ الرصد واختيار تاريخ سابق. إذا لم تسمح للفصل، سيظهر للمعلم اليوم الحالي فقط.</p>
+<div id="dailyDateEditPermissions" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px;"></div>
+<div class="toast-msg" id="daily-date-permission-msg"></div>
+</div>
+<div style="background: #fffdf8; padding: 18px; border-radius: 12px; margin-bottom: 22px; border: 1px solid var(--accent-gold-light); border-top: 4px solid var(--accent-gold);">
+<h3 style="margin-top: 0; color: var(--accent-gold-dark); font-size: 1.15em; font-family:'Amiri', serif;">📦 النسخ الاحتياطي الشامل (إيميل وحفظ ملف)</h3>
+<p style="font-size:0.88em; color:#666; margin-bottom:12px;">نسخة شاملة لكل بيانات الدرجات والمعلمين والطلاب مرتبة ومزامنة.</p>
+<div class="btn-group">
+<button class="action-btn btn-export" onclick="backupDataAndEmail(false)" type="button">💾 حفظ نسخة للجهاز وإرسال للبريد</button>
+<input accept=".json" id="restoreFile" onchange="restoreData(event)" style="display:none;" type="file">
+<button class="action-btn btn-warning" onclick="document.getElementById('restoreFile').click()" type="button">📂 استعادة النسخة الشاملة من ملف</button>
+</input></div>
+</div>
+<h3 style="color: var(--primary-dark); font-family:'Amiri', serif;">جدول المعلمين والمعلمات المسجلين</h3>
+<div class="table-responsive" style="margin-bottom: 22px;">
+<table id="teachersTable">
+<thead>
+<tr><th>اسم المستخدم</th><th>كلمة المرور</th><th>الصف المسند</th><th>الدور/المركز</th><th>إجراءات والتعديل</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+<div class="card-view" style="border-top:4px solid var(--accent-gold);">
+<h3 class="card-title">🔐 أكواد تسجيل دخول الطالبة</h3>
+<p style="font-size:.88em;color:#666;line-height:1.8;margin-top:-6px;">
+            لكل طالب/طالبة كود عشوائي خاص به. الطالب يدخل بالكود من شاشة «متابعة ولي الأمر» ويشاهد بياناته فقط بدون أي إمكانية للتعديل.
+          </p>
+<div class="btn-group" id="studentCodesClassFilter" style="margin-top:12px; flex-wrap:wrap;"></div>
+<div class="btn-group" style="margin-top:10px;">
+<button class="action-btn btn-save" onclick="generateMissingStudentCodes()" type="button">🔄 توليد أكواد الصف المحدد</button>
+<button class="action-btn btn-export" onclick="exportStudentLoginCodes()" type="button">⬇️ تحميل الأكواد إكسل</button>
+</div>
+<div class="toast-msg" id="student-codes-msg"></div>
+<div class="table-responsive">
+<table id="studentCodesTable">
+<thead>
+<tr><th>الاسم</th><th>الصف</th><th>كود تسجيل الدخول</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+<h3 style="color: var(--primary-dark); font-family:'Amiri', serif; margin-top:22px;">جدول جميع الطلاب المسجلين</h3>
+<div class="table-responsive">
+<table id="studentsTable">
+<thead>
+<tr><th>الاسم</th><th>الصف</th><th>إجراءات والتعديل</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+<!-- تبويب تسجيل الشيوخ (أدمن فقط) -->
+<!-- تم تعطيل تبويب مراقبة الخدمات الخارجية -->
+
+<div class="tab-content" id="sheikh-registration-tab">
+<div class="card-view" style="border-top:4px solid var(--accent-gold);">
+<h3 class="card-title">📋 تسجيل الشيوخ</h3>
+<p style="font-size: 0.9em; color: #555; margin-bottom: 15px;">
+            اختر الصف والتاريخ لعرض كل تسجيلات هذا الفصل في هذا اليوم: الطلاب الذين تم تسجيلهم (حضورًا أو غيابًا) مع اسم الشيخ الذي سجّل كل طالب، والطلاب الذين لم يتم تسجيلهم بعد.
+          </p>
+<div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end;">
+<div class="form-group">
+<label>الصف الدراسي:</label>
+<select id="sheikhRegClassSelect" onchange="renderSheikhRegistrationView()">
+<option value="أولى - أولاد">أولى - أولاد</option><option value="أولى - بنات">أولى - بنات</option>
+<option value="ثانية - أولاد">ثانية - أولاد</option><option value="ثانية - بنات">ثانية - بنات</option>
+<option value="ثالثة - أولاد">ثالثة - أولاد</option><option value="ثالثة - بنات">ثالثة - بنات</option>
+<option value="رابعة - أولاد">رابعة - أولاد</option><option value="رابعة - بنات">رابعة - بنات</option>
+<option value="خامسة - أولاد">خامسة - أولاد</option><option value="خامسة - بنات">خامسة - بنات</option>
+<option value="أولى شرعي">أولى شرعي</option>
+</select>
+</div>
+<div class="form-group">
+<label>التاريخ:</label>
+<input id="sheikhRegDate" onchange="renderSheikhRegistrationView()" type="date">
+</input></div>
+<div class="form-group">
+<button class="action-btn btn-save" onclick="renderSheikhRegistrationView()" type="button">🔄 تحديث</button>
+</div>
+</div>
+<div class="btn-group" style="margin-top:8px;">
+<button class="action-btn btn-export" onclick="exportSheikhRegistrationExcel()" type="button">📊 تصدير Excel للتاريخ — كل الفصول</button>
+<button class="action-btn btn-save" onclick="exportCurrentSheikhClassExcel()" type="button">📄 تصدير Excel للفصل الحالي</button>
+<button class="action-btn btn-export" onclick="exportAllSheikhRegistrationDatesExcel()" type="button">📚 تصدير Excel شامل — كل الأيام والتواريخ</button>
+<button class="action-btn btn-export" onclick="toggleSheikhDateRangeExport_()" type="button">📅 تصدير الأيام المحددة</button>
+<div id="sheikhDateRangeExportPanel" class="form-grid" style="display:none;align-items:end;margin-top:10px;padding:12px;border:1px solid var(--accent-gold);border-radius:10px;background:#fffaf0;">
+<div class="form-group"><label for="sheikhExportStartDate">من يوم:</label><input id="sheikhExportStartDate" type="date"></div>
+<div class="form-group"><label for="sheikhExportEndDate">إلى يوم:</label><input id="sheikhExportEndDate" type="date"></div>
+<div class="form-group"><button class="action-btn btn-save" onclick="exportSheikhRegistrationDateRangeExcel()" type="button">⬇️ تصدير النطاق المحدد</button></div>
+</div>
+</div>
+<div id="sheikhRegSummary" style="margin:14px 0;"></div>
+<h4 style="color:var(--primary-dark); font-family:'Amiri', serif; margin-top:10px;">✅ الطلاب الذين تم تسجيلهم</h4>
+<div class="table-responsive">
+<table id="sheikhRegRecordedTable">
+<thead><tr><th>اسم الطالب</th><th>الشيخ الذي سجّله</th><th>الحالة</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<h4 style="color:var(--danger-color); font-family:'Amiri', serif; margin-top:18px;">❌ الطلاب الذين لم يتم تسجيلهم</h4>
+<div class="table-responsive">
+<table id="sheikhRegUnrecordedTable">
+<thead><tr><th>اسم الطالب</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- 8. تبويب النسخة الاحتياطية -->
+<div class="tab-content" id="backup-tab">
+<div class="card-view" style="border-top: 4px solid var(--primary-color);">
+<h3 class="card-title">📊 نسخة درجات الرصد اليومي (كل السنين)</h3>
+<p style="font-size:.9em;color:#666;margin-top:-6px;">
+            تصدير كل الدرجات المسجلة منذ بداية استخدام النظام في ملف إكسل واحد. احتفظ بالملف في مكان آمن.
+            في حالة حدوث أي مشكلة ومسح بيانات الموقع، ارفع نفس الملف من هنا وستعود كل الدرجات كما كانت وقت التصدير.
+          </p>
+<div class="btn-group">
+<button class="action-btn btn-export" onclick="exportAllGradesToExcel()" type="button">📊 تصدير كل الدرجات (Excel)</button>
+<label class="action-btn btn-save" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">
+              📂 استعادة الدرجات من ملف Excel
+              <input accept=".xlsx,.xls" onchange="importGradesFromExcel(event)" style="display:none;" type="file"/>
+</label>
+</div>
+</div>
+<div class="card-view" style="border-top: 4px solid var(--accent-gold);">
+<h3 class="card-title">👨‍🏫 نسخة بيانات المدرسين</h3>
+<p style="font-size:.9em;color:#666;margin-top:-6px;">
+            نفس النظام: تصدير كل بيانات المدرسين (أسماء المستخدمين، كلمات المرور، الصفوف، المراكز) في ملف إكسل، واستعادتها لاحقاً عند الحاجة.
+          </p>
+<div class="btn-group">
+<button class="action-btn btn-export" onclick="exportTeachersToExcel()" type="button">📊 تصدير بيانات المدرسين (Excel)</button>
+<label class="action-btn btn-save" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">
+              📂 استعادة المدرسين من ملف Excel
+              <input accept=".xlsx,.xls" onchange="importTeachersFromExcel(event)" style="display:none;" type="file"/>
+</label>
+</div>
+</div>
+<div class="card-view" style="border-top: 4px solid var(--primary-light);">
+<h3 class="card-title">👨‍🎓 نسخة بيانات الطلاب</h3>
+<p style="font-size:.9em;color:#666;margin-top:-6px;">
+            نفس النظام: تصدير كل بيانات الطلاب (الاسم والصف) في ملف إكسل، واستعادتها لاحقاً عند الحاجة.
+          </p>
+<div class="btn-group">
+<button class="action-btn btn-export" onclick="exportStudentsToExcel()" type="button">📊 تصدير بيانات الطلاب (Excel)</button>
+<label class="action-btn btn-save" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">
+              📂 استعادة الطلاب من ملف Excel
+              <input accept=".xlsx,.xls" onchange="importStudentsFromExcel(event)" style="display:none;" type="file"/>
+</label>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+
+
+<script id="midnight-date-rollover" src="legacy/js/js__features__midnight-date-rollover.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script data-inlined-from="./js/features/main-application.js" src="legacy/js/js__features__main-application.js?v=sheeta-fix-8" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+
+<script data-inlined-from="./js/compat/registration-button-compatibility.js" src="legacy/js/js__compat__registration-button-compatibility.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<link rel="stylesheet" href="legacy/css/style-25.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<script data-inlined-from="./js/core/daily-type-ui-init.js" src="legacy/js/js__core__daily-type-ui-init.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+
+<link rel="stylesheet" href="legacy/css/v10-date-fix-style.js.css" id="v10-date-fix-style" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<script id="v10-date-fix-script" data-inlined-from="./js/features/date-navigation-fixes.js" src="legacy/js/js__features__date-navigation-fixes.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+
+
+<link rel="stylesheet" href="legacy/css/v35-button-fix.js.css" id="v35-button-fix" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<script id="v35-button-fix-script" data-inlined-from="./js/compat/results-button-bindings.js" src="legacy/js/js__compat__results-button-bindings.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script data-inlined-from="./js/compat/legacy-global-api-compatibility.js" src="legacy/js/js__compat__legacy-global-api-compatibility.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<link rel="stylesheet" href="legacy/css/analysis-performance.css" id="analysis-performance" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+
+<script data-inlined-from="./js/features/sharia-report-date-init.js" src="legacy/js/js__features__sharia-report-date-init.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script data-inlined-from="./js/compat/stable-record-navigation-guard.js" src="legacy/js/js__compat__stable-record-navigation-guard.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script data-inlined-from="./js/features/daily-record-identity.js" src="legacy/js/js__features__daily-record-identity.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+
+
+<link rel="stylesheet" href="legacy/css/quick-registration-style.js.css" id="quick-registration-style" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<script id="quick-registration-feature" data-inlined-from="./js/features/quick-registration.js" src="legacy/js/js__features__quick-registration.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+
+
+
+
+
+
+
+<script data-inlined-from="./js/core/local-file-startup-safety.js" src="legacy/js/js__core__local-file-startup-safety.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script data-inlined-from="./js/features/sharia-and-daily-reports.js" src="legacy/js/js__features__sharia-and-daily-reports.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script data-inlined-from="./js/features/screen-wake-lock.js" src="legacy/js/js__features__screen-wake-lock.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script data-inlined-from="./js/features/background-timer-refresh.js" src="legacy/js/js__features__background-timer-refresh.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script data-inlined-from="./js/features/install-app-prompt.js" src="legacy/js/js__features__install-app-prompt.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script data-inlined-from="./js/compat/class-render-compatibility.js" src="legacy/js/js__compat__class-render-compatibility.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script id="final-class-quick-registration-guard" data-inlined-from="./js/compat/class-quick-registration-guard.js" src="legacy/js/js__compat__class-quick-registration-guard.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script id="daily-architecture-v2" data-inlined-from="./js/features/daily-records-state.js" src="legacy/js/js__features__daily-records-state.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script id="majd-local-removal-guard" src="legacy/js/majd-local-removal-guard.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script src="legacy/js/daily-time-wheels.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script src="legacy/js/daily-sticky-portions.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script src="legacy/js/daily-fifth-recitation-only.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script src="legacy/js/daily-bulk-absent.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script src="legacy/js/inline-28.js?v=fifth-hide-1" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<link rel="stylesheet" href="legacy/css/app-version-control.css" onerror="this.onerror=null;this.href='public/legacy/css/app-version-control.css'">
+<script id="app-version-control" src="legacy/js/js__features__app-version-control.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script id="total-expenses-report" src="legacy/js/total-expenses-report.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script id="numeric-pages-only" src="legacy/js/numeric-pages-only.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script id="majd-button-sounds" src="legacy/js/button-sounds.js" onerror="this.onerror=null;this.src='public/legacy/js/button-sounds.js'"></script>
+<script type="module" src="src/main.js"></script>
+<link rel="stylesheet" href="legacy/css/mobile-quick-registration.css" id="mobile-quick-registration" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/mobile-daily-workspace.css" id="mobile-daily-workspace" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+</body>
+</html>
