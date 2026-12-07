@@ -23,7 +23,7 @@
 
 
 <link rel="stylesheet" href="legacy/css/style-1.css?v=behavior-cards-2" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
-<link rel="stylesheet" href="legacy/css/sheeta-scroll.css?v=sheeta-responsive-4" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
+<link rel="stylesheet" href="legacy/css/sheeta-scroll.css?v=sheeta-responsive-5" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
 <link rel="stylesheet" href="legacy/css/style-2.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
 <link rel="stylesheet" href="legacy/css/style-3.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
 <link rel="stylesheet" href="legacy/css/style-4.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
@@ -534,7 +534,7 @@
 <div class="tab-content" id="sheeta-tab">
 <div class="card-view">
 <h3 class="card-title">🗂️ الشيتة العامة</h3>
-<p style="margin-top:-8px;color:var(--text-muted);">جميع الطلاب مرتبين حسب نسبة الدرجات: أخضر من 70% إلى 100%، أصفر من 50% إلى أقل من 70%، وأحمر من 0% إلى أقل من 50%.</p>
+<p style="margin-top:-8px;color:var(--text-muted);">جميع الطلاب مرتبين حسب نسبة الدرجات: أخضر من 70% إلى 100%، أصفر من 50% إلى أقل من 70%، وأحمر من 0% إلى أقل من 50%. وكل عمود من أعمدة الخانات (الجديد، الماضي، التلاوة، الحضور، السلوك، الواجب) متلوّن بنسبة الخانة نفسها بنفس التقسيم.</p>
 <div class="form-grid sheeta-controls">
 <div class="form-group">
 <label for="sheetaClassSelect">الفصل:</label>
@@ -586,10 +586,10 @@
 <button class="action-btn btn-warning" onclick="window.print()" type="button">🖨️ طباعة</button>
 </div>
 <div id="sheetaSummary" class="sheeta-summary" aria-live="polite"></div>
-<div class="sheeta-scroll-hint">↔ اسحب الجدول أفقيًا لعرض بقية الأعمدة: أسباب الضعف والخطة</div>
+<div class="sheeta-scroll-hint">↔ اسحب الجدول أفقيًا لعرض بقية الأعمدة: خانات الدرجات، أسباب الضعف والخطة</div>
 <div class="table-responsive sheeta-table-container">
 <table class="analysis-table sheeta-table" id="sheetaTable">
-<thead><tr><th>الترتيب</th><th>اسم الطالب</th><th>الفصل</th><th>الدرجة</th><th>النسبة</th><th>الأيام المسجلة</th><th>نسبة الحضور</th><th>التصنيف</th><th>أسباب الضعف</th><th>الخطة</th></tr></thead>
+<thead><tr><th>الترتيب</th><th>اسم الطالب</th><th>الفصل</th><th>الدرجة</th><th>النسبة</th><th>الأيام المسجلة</th><th>نسبة الحضور</th><th class="sheeta-metric-head" title="متوسط درجة الجديد من 10 في الفترة المختارة">الجديد</th><th class="sheeta-metric-head" title="متوسط درجة الماضي من 10 في الفترة المختارة">الماضي</th><th class="sheeta-metric-head" title="متوسط درجة التلاوة من 10 في الفترة المختارة">التلاوة</th><th class="sheeta-metric-head" title="متوسط درجة الحضور من 10 — الغياب بيتحسب صفر">الحضور (متوسط)</th><th class="sheeta-metric-head" title="متوسط درجة السلوك من 10 في الفترة المختارة">السلوك</th><th class="sheeta-metric-head" title="متوسط درجة الواجب من 10 في الفترة المختارة">الواجب</th><th>التصنيف</th><th>أسباب الضعف</th><th>الخطة</th></tr></thead>
 <tbody></tbody>
 </table>
 </div>
@@ -1286,7 +1286,7 @@
 
 
 <script id="midnight-date-rollover" src="legacy/js/js__features__midnight-date-rollover.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
-<script data-inlined-from="./js/features/main-application.js" src="legacy/js/js__features__main-application.js?v=sheeta-fix-7" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
+<script data-inlined-from="./js/features/main-application.js" src="legacy/js/js__features__main-application.js?v=sheeta-fix-8" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
 
 <script data-inlined-from="./js/compat/registration-button-compatibility.js" src="legacy/js/js__compat__registration-button-compatibility.js" onerror="this.onerror=null;this.src='public/'+this.getAttribute('src')"></script>
 <link rel="stylesheet" href="legacy/css/style-25.css" onerror="this.onerror=null;this.href='public/'+this.getAttribute('href')">
