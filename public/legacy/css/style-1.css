@@ -1384,16 +1384,22 @@ body.fifth-selected .fifth-hide-on-class { display: none !important; }
 
 /* iPad portrait/landscape: الشيتة keeps real column widths and scrolls sideways instead of squeezing. */
 @media (min-width: 768px) and (max-width: 1024px) {
-  #sheetaTable { width: max-content; min-width: 1120px; table-layout: auto; }
+  #sheetaTable { width: max-content; min-width: 1500px; table-layout: auto; }
   #sheetaTable th, #sheetaTable td { padding: 12px 10px; line-height: 1.7; vertical-align: middle; }
   #sheetaTable td { white-space: nowrap; }
   #sheetaTable th { white-space: nowrap; }
   #sheetaTable th:nth-child(2), #sheetaTable td:nth-child(2) { min-width: 170px; white-space: normal; }
   #sheetaTable th:nth-child(7), #sheetaTable td:nth-child(7) { min-width: 120px; }
-  #sheetaTable th:nth-child(8), #sheetaTable td:nth-child(8) { min-width: 130px; }
+  #sheetaTable th:nth-child(8), #sheetaTable td:nth-child(8),
   #sheetaTable th:nth-child(9), #sheetaTable td:nth-child(9),
-  #sheetaTable th:nth-child(10), #sheetaTable td:nth-child(10) { min-width: 200px; white-space: normal; }
+  #sheetaTable th:nth-child(10), #sheetaTable td:nth-child(10),
+  #sheetaTable th:nth-child(11), #sheetaTable td:nth-child(11),
+  #sheetaTable th:nth-child(12), #sheetaTable td:nth-child(12),
+  #sheetaTable th:nth-child(13), #sheetaTable td:nth-child(13) { min-width: 76px; }
+  #sheetaTable th:nth-child(14), #sheetaTable td:nth-child(14) { min-width: 175px; }
+  #sheetaTable th:nth-child(15), #sheetaTable td:nth-child(15),
+  #sheetaTable th:nth-child(16), #sheetaTable td:nth-child(16) { min-width: 200px; white-space: normal; }
   #sheetaTable tbody tr { height: 64px; }
   #sheetaTable ~ * , #sheetaTable { -webkit-overflow-scrolling: touch; }
-  .table-responsive:has(> #sheetaTable) { max-width: 100%; overflow-x: auto; }
+  .sheeta-table-container { max-width: 100%; overflow-x: auto; }
 }
