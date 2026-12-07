@@ -13,24 +13,41 @@
   line-height: 1.6;
 }
 
+/* Explicit wrapper rules work on old iPad/Safari without :has(). */
+.sheeta-table-container {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+}
+.sheeta-table-container #sheetaTable {
+  min-width: 1240px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
 /* ================= الشيتة على الموبايل والتابلت: جدول عريض في صندوق بيتسحب =================
    تحت 1200px الجدول بيفضل جدول حقيقي بعرضه الطبيعي جوه صندوق بيتسحب أفقيًا،
    وشريط السحب ظاهر، وسطر صغير بيقول إن الجدول بيتسحب.
    مفيش أي عمود أو رأس ثابت هنا، لأن سفاري على الآيباد
    بيرسم خلايا الجدول فاضية مع الحيلة دي. من 1200px وطالع الجدول زي ما هو. */
 @media screen and (max-width: 1199px) {
-  .table-responsive:has(> #sheetaTable) {
+  .sheeta-table-container {
+    width: 100%;
     overflow: auto;
     max-height: 62vh;
     scrollbar-width: thin;
     scrollbar-color: #0F3D33 #DCE6E2;
   }
-  .table-responsive:has(> #sheetaTable)::-webkit-scrollbar { height: 12px; }
-  .table-responsive:has(> #sheetaTable)::-webkit-scrollbar-track {
+  .sheeta-table-container::-webkit-scrollbar { height: 12px; }
+  .sheeta-table-container::-webkit-scrollbar-track {
     background: #DCE6E2;
     border-radius: 8px;
   }
-  .table-responsive:has(> #sheetaTable)::-webkit-scrollbar-thumb {
+  .sheeta-table-container::-webkit-scrollbar-thumb {
     background: #0F3D33;
     border: 2px solid #DCE6E2;
     border-radius: 8px;
@@ -45,7 +62,9 @@
   #sheetaTable th:nth-child(2),
   #sheetaTable td:nth-child(2) { min-width: 150px; white-space: normal; }
   #sheetaTable th:nth-child(7),
-  #sheetaTable td:nth-child(7) { min-width: 110px; }
+  #sheetaTable td:nth-child(7) { min-width: 130px; }
+  #sheetaTable th:nth-child(8),
+  #sheetaTable td:nth-child(8) { min-width: 175px; }
   #sheetaTable th:nth-child(9),
   #sheetaTable td:nth-child(9),
   #sheetaTable th:nth-child(10),

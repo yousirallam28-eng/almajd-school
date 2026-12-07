@@ -110,6 +110,14 @@ test('sheeta tab shows all students by day, week, or month with percentage bands
   assert.equal(sheetaSection(publicCode), sheetaSection(liveCode), 'sheeta logic must stay synchronized');
   const exportSection = (code) => code.slice(code.indexOf('function exportToExcel(tableId, filename) {'), code.indexOf('function initCurrentDate() {'));
   assert.equal(exportSection(publicCode), exportSection(liveCode), 'sheeta Excel color export must stay synchronized');
+  assert.match(html, /class="table-responsive sheeta-table-container"/);
+  assert.match(html, /sheeta-fix-6/);
+  assert.match(publicCode, /attendancePercentage/);
+  assert.match(publicCode, /plan: sheetaPlanText_\(studentRecords\)/);
+  assert.match(publicCode, /escapeHtml\(row\.plan\)/);
+  const sheetaCss = readFileSync(new URL('../public/legacy/css/sheeta-scroll.css', import.meta.url), 'utf8');
+  assert.match(sheetaCss, /\.sheeta-table-container/);
+  assert.match(sheetaCss, /-webkit-overflow-scrolling: touch/);
 });
 
 test.skip('student code portal shows full-screen daily grades and behavior reason action', () => {

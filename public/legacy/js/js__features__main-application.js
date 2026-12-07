@@ -4530,7 +4530,7 @@ function sheetaBand_(percentage) {
     if (percentage >= 50) return { key: 'yellow', label: 'أصفر — 50% إلى أقل من 70%' };
     return { key: 'red', label: 'أحمر — أقل من 50%' };
 }
-function sheetaWeaknessReasons_(records) {
+function sheetaWeaknessReasons_(records, includeAll) {
     var metrics = [
         { key: 'newLesson', label: 'الجديد' },
         { key: 'oldRevision', label: 'الماضي' },
@@ -4538,6 +4538,7 @@ function sheetaWeaknessReasons_(records) {
         { key: 'attendance', label: 'الحضور' },
         { key: 'behavior', label: 'السلوك' }
     ];
+    if (records && records.length && typeof isFifthClass === 'function' && isFifthClass(records[0].className)) metrics = metrics.filter(function (m) { return m.key !== 'newLesson' && m.key !== 'oldRevision'; });
     return metrics.map(function (metric, order) {
         var scores = (records || []).map(function (record) {
             if (!record) return null;
@@ -4551,10 +4552,18 @@ function sheetaWeaknessReasons_(records) {
         if (!scores.length) return null;
         var percentage = Math.round(scores.reduce(function (sum, score) { return sum + score; }, 0) / (scores.length * 10) * 1000) / 10;
         return percentage < 70 ? { label: metric.label, percentage: percentage, order: order } : null;
-    }).filter(Boolean).sort(function (a, b) { return a.percentage - b.percentage || a.order - b.order; }).slice(0, 3);
+    }).filter(Boolean).sort(function (a, b) { return a.percentage - b.percentage || a.order - b.order; }).slice(0, includeAll ? 99 : 3);
+}
+function sheetaPlanText_(records) {
+    var weak = sheetaWeaknessReasons_(records, true);
+    var attendanceWeak = weak.some(function (reason) { return reason.label === 'الحضور'; });
+    var others = weak.filter(function (reason) { return reason.label !== 'الحضور'; }).map(function (reason) { return reason.label; });
+    if (!attendanceWeak && !others.length) return '—';
+    if (!attendanceWeak) return others.join('، ');
+    return others.length ? others.join('، ') + '، ولي الأمر' : 'ولي الأمر';
 }
 function sheetaRows_(dates, selectedClass) {
-    return (studentsData || []).filter(function (student) { return student && student.name && !student._deleted && student.className && (!selectedClass || student.className === selectedClass); }).map(function (student) {
+    return (studentsData || []).filter(function (student) { return student && student.name && !student._deleted && student.className && !/شرعي|الوافدين|تمهيدي/.test(student.className) && (!selectedClass || student.className === selectedClass); }).map(function (student) {
         var studentRecords = (dailyRecords || []).filter(function (record) {
             return record && !record._deleted && record.className === student.className && (record.studentId === student.id || record.studentId === student.studentId || record.studentName === student.name) && dates.indexOf(String(record.dateISO || '').slice(0, 10)) !== -1;
         });
@@ -4565,7 +4574,9 @@ function sheetaRows_(dates, selectedClass) {
             if (record) score += (!!record.isAbsent || !!record.absent || String(record.attendanceStatus || '').toLowerCase() === 'absent') ? 0 : Number(getDailyTotal(record)) || 0;
         });
         var percentage = maximum > 0 ? (score / maximum) * 100 : 0;
-        return { name: student.name, className: student.className, score: score, maximum: maximum, percentage: percentage, recordedDays: studentRecords.length, weaknessReasons: sheetaWeaknessReasons_(studentRecords), band: sheetaBand_(percentage) };
+        var presentDays = studentRecords.filter(function (record) { return !(!!record.isAbsent || !!record.absent || String(record.attendanceStatus || '').toLowerCase() === 'absent' || Number(record.attendance) <= 0); }).length;
+        var attendancePercentage = studentRecords.length ? (presentDays / studentRecords.length) * 100 : null;
+        return { name: student.name, className: student.className, score: score, maximum: maximum, percentage: percentage, presentDays: presentDays, attendancePercentage: attendancePercentage, recordedDays: studentRecords.length, weaknessReasons: sheetaWeaknessReasons_(studentRecords, true), plan: sheetaPlanText_(studentRecords), band: sheetaBand_(percentage) };
     }).sort(function (a, b) {
         var bandOrder = { green: 0, yellow: 1, red: 2 };
         return bandOrder[a.band.key] - bandOrder[b.band.key] || b.percentage - a.percentage || a.className.localeCompare(b.className, 'ar') || a.name.localeCompare(b.name, 'ar');
@@ -4589,6 +4600,8 @@ function renderSheetaTable() {
     }
     var periodSelect = document.getElementById('sheetaPeriodSelect');
     var period = periodSelect ? periodSelect.value : 'day';
+    var sheetaClassEl_ = document.getElementById('sheetaClassSelect');
+    if (sheetaClassEl_) Array.from(sheetaClassEl_.options).forEach(function (option) { if (/شرعي|الوافدين|تمهيدي/.test(option.value)) { if (option.selected) sheetaClassEl_.value = ''; option.remove(); } });
     var selectedClass = (document.getElementById('sheetaClassSelect') || {}).value || '';
     populateSheetaWeekOptions_();
     document.querySelectorAll('.sheeta-period-control').forEach(function (control) {
@@ -4603,9 +4616,9 @@ function renderSheetaTable() {
     if (summary) summary.innerHTML = '<strong>عدد الطلاب: ' + rows.length + '</strong> &nbsp; | &nbsp; <span style="color:#167c3a;font-weight:800;">أخضر: ' + counts.green + '</span> &nbsp; <span style="color:#9a6a00;font-weight:800;">أصفر: ' + counts.yellow + '</span> &nbsp; <span style="color:#b42318;font-weight:800;">أحمر: ' + counts.red + '</span>';
     tbody.innerHTML = rows.length ? rows.map(function (row, index) {
         var rowStyle = row.band.key === 'green' ? 'background:#e5f6e9;color:#176b37;' : row.band.key === 'yellow' ? 'background:#fff6cf;color:#805d00;' : 'background:#ffe5e2;color:#a51d16;';
-        var weakness = row.band.key === 'green' ? '—' : row.weaknessReasons.length ? row.weaknessReasons.map(function (reason) { return reason.label + ' ' + reason.percentage.toFixed(0) + '%'; }).join('، ') : 'لا يوجد مجال منفرد أقل من ٧٠٪';
-        return '<tr class="sheeta-row-' + row.band.key + '" style="' + rowStyle + '"><td>' + (index + 1) + '</td><td class="sheeta-student-name" style="font-weight:800;">' + escapeHtml(row.name) + '</td><td>' + escapeHtml(row.className) + '</td><td><strong>' + row.score.toFixed(1).replace('.0', '') + ' / ' + row.maximum + '</strong></td><td><strong>' + row.percentage.toFixed(1) + '%</strong></td><td>' + row.recordedDays + ' / ' + dates.length + '</td><td>' + escapeHtml(row.band.label) + '</td><td>' + escapeHtml(weakness) + '</td></tr>';
-    }).join('') : '<tr><td colspan="8">لا توجد أسماء طلاب لعرضها.</td></tr>';
+        var weakness = row.weaknessReasons.length ? row.weaknessReasons.map(function (reason) { return reason.label + ' ' + reason.percentage.toFixed(0) + '%'; }).join('، ') : row.band.key === 'green' ? '—' : 'لا يوجد مجال منفرد أقل من ٧٠٪';
+        return '<tr class="sheeta-row-' + row.band.key + '" style="' + rowStyle + '"><td>' + (index + 1) + '</td><td class="sheeta-student-name" style="font-weight:800;">' + escapeHtml(row.name) + '</td><td>' + escapeHtml(row.className) + '</td><td><strong>' + row.score.toFixed(1).replace('.0', '') + ' / ' + row.maximum + '</strong></td><td><strong>' + row.percentage.toFixed(1) + '%</strong></td><td>' + row.recordedDays + ' / ' + dates.length + '</td><td>' + (row.attendancePercentage === null ? '—' : '<strong>' + row.attendancePercentage.toFixed(0) + '%</strong> <small>(' + row.presentDays + ' / ' + row.recordedDays + ')</small>') + '</td><td>' + escapeHtml(row.band.label) + '</td><td>' + escapeHtml(weakness) + '</td><td style="font-weight:800;">' + escapeHtml(row.plan) + '</td></tr>';
+    }).join('') : '<tr><td colspan="10">لا توجد أسماء طلاب لعرضها.</td></tr>';
     var periodSelectLabel = period === 'day' ? 'اليوم' : period === 'week' ? 'الأسبوع' : period === 'month' ? 'الشهر' : 'كل الأيام';
     if (summary) summary.setAttribute('data-period-label', periodSelectLabel);
 }
