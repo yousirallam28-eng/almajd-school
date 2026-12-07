@@ -1,0 +1,100 @@
+/* سطر التنبيه إن الجدول بيتسحب أفقيًا — مخفي على الشاشات الكبيرة */
+.sheeta-scroll-hint {
+  display: none;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(15, 61, 51, .08);
+  border: 1px dashed rgba(15, 61, 51, .35);
+  color: #0F3D33;
+  font-size: .85rem;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* ================= الشيتة على الموبايل والتابلت: جدول بسحب أفقي واضح =================
+   الجدول أعمده كتير (آخره «أسباب الضعف» و«الخطة») وأعرض من الموبايل، فتحت
+   1200px بيسحب أفقيًا: عمود اسم الطالب ثابت على اليمين عشان تعرف صاحب الصف
+   وانت بتسحب، ومعاه شريط سحب ظاهر وسطر صغير بيقول إن الجدول بيتسحب.
+   من 1200px وطالع الجدول زي ما هو بالظبط. */
+@media screen and (max-width: 1199px) {
+  .table-responsive:has(> #sheetaTable) {
+    overflow: auto;
+    max-height: 62vh;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #0F3D33 #DCE6E2;
+  }
+  .table-responsive:has(> #sheetaTable)::-webkit-scrollbar { height: 12px; }
+  .table-responsive:has(> #sheetaTable)::-webkit-scrollbar-track {
+    background: #DCE6E2;
+    border-radius: 8px;
+  }
+  .table-responsive:has(> #sheetaTable)::-webkit-scrollbar-thumb {
+    background: #0F3D33;
+    border: 2px solid #DCE6E2;
+    border-radius: 8px;
+  }
+  #sheetaTable {
+    width: max-content;
+    min-width: 100%;
+    table-layout: auto;
+    border-collapse: separate;
+    border-spacing: 0;
+    /* لازم overflow ظاهر على الجدول نفسه، وإلا عمود الاسم مايثبتش */
+    overflow: visible;
+  }
+  #sheetaTable th,
+  #sheetaTable td { white-space: nowrap; padding: 10px; vertical-align: middle; }
+  #sheetaTable th:nth-child(2),
+  #sheetaTable td:nth-child(2) { min-width: 150px; white-space: normal; }
+  #sheetaTable th:nth-child(7),
+  #sheetaTable td:nth-child(7) { min-width: 110px; }
+  #sheetaTable th:nth-child(9),
+  #sheetaTable td:nth-child(9),
+  #sheetaTable th:nth-child(10),
+  #sheetaTable td:nth-child(10) { min-width: 190px; white-space: normal; }
+
+  /* عمود اسم الطالب ثابت وانت بتسحب */
+  #sheetaTable th:nth-child(2),
+  #sheetaTable td:nth-child(2) {
+    position: sticky;
+    right: 0;
+    z-index: 3;
+    background-color: inherit;
+    background-clip: padding-box;
+    box-shadow: -10px 0 10px -10px rgba(0, 0, 0, .55);
+  }
+  /* رأس الجدول ثابت فوق وانت بتنزل في الصفوف */
+  #sheetaTable thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: #0B6E5C;
+    background-image: linear-gradient(135deg, #0B6E5C, #075442);
+  }
+  #sheetaTable thead th:nth-child(2) { z-index: 5; }
+
+  .sheeta-scroll-hint { display: block; }
+}
+
+/* شاشات الموبايل: عمود الاسم أضيق وعمودي الضعف/الخطة أضيق شوية
+   عشان كل عمود يبان كامل جنب العمود الثابت */
+@media screen and (max-width: 420px) {
+  #sheetaTable th:nth-child(2),
+  #sheetaTable td:nth-child(2) { min-width: 124px; max-width: 124px; }
+  #sheetaTable th:nth-child(9),
+  #sheetaTable td:nth-child(9),
+  #sheetaTable th:nth-child(10),
+  #sheetaTable td:nth-child(10) { min-width: 168px; }
+}
+
+@media screen and (max-width: 359px) {
+  #sheetaTable th:nth-child(2),
+  #sheetaTable td:nth-child(2) { min-width: 104px; max-width: 104px; }
+  #sheetaTable th:nth-child(9),
+  #sheetaTable td:nth-child(9),
+  #sheetaTable th:nth-child(10),
+  #sheetaTable td:nth-child(10) { min-width: 138px; }
+}
