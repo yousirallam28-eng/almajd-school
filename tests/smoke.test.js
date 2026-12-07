@@ -111,11 +111,11 @@ test('sheeta tab shows all students by day, week, or month with percentage bands
   const exportSection = (code) => code.slice(code.indexOf('function exportToExcel(tableId, filename) {'), code.indexOf('function initCurrentDate() {'));
   assert.equal(exportSection(publicCode), exportSection(liveCode), 'sheeta Excel color export must stay synchronized');
   assert.match(html, /class="table-responsive sheeta-table-container"/);
-  assert.match(html, /sheeta-fix-6/);
+  assert.match(html, /main-application\.js\?v=sheeta-fix-\d+/);
   assert.match(publicCode, /attendancePercentage/);
   assert.match(publicCode, /plan: sheetaPlanText_\(studentRecords, student\.className\)/);
   assert.match(publicCode, /sheetaWeaknessReasons_\(records, includeAll, className\)/);
-  assert.match(publicCode, /m\.key !== 'newLesson' && m\.key !== 'oldRevision'/);
+  assert.match(publicCode, /return key === 'attendance' \|\| key === 'behavior' \|\| key === 'recitation';/);
   assert.match(publicCode, /reason\.label !== 'الجديد' && reason\.label !== 'الماضي'/);
   assert.match(publicCode, /sheetaWeaknessReasons_\(studentRecords, true, student\.className\)/);
   assert.match(publicCode, /escapeHtml\(row\.plan\)/);
