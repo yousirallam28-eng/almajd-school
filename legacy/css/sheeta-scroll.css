@@ -13,16 +13,15 @@
   line-height: 1.6;
 }
 
-/* ================= الشيتة على الموبايل والتابلت: جدول بسحب أفقي واضح =================
-   الجدول أعمده كتير (آخره «أسباب الضعف» و«الخطة») وأعرض من الموبايل، فتحت
-   1200px بيسحب أفقيًا: عمود اسم الطالب ثابت على اليمين عشان تعرف صاحب الصف
-   وانت بتسحب، ومعاه شريط سحب ظاهر وسطر صغير بيقول إن الجدول بيتسحب.
-   من 1200px وطالع الجدول زي ما هو بالظبط. */
+/* ================= الشيتة على الموبايل والتابلت: جدول عريض في صندوق بيتسحب =================
+   تحت 1200px الجدول بيفضل جدول حقيقي بعرضه الطبيعي جوه صندوق بيتسحب أفقيًا،
+   وشريط السحب ظاهر، وسطر صغير بيقول إن الجدول بيتسحب.
+   مفيش أي عمود أو رأس ثابت هنا، لأن سفاري على الآيباد
+   بيرسم خلايا الجدول فاضية مع الحيلة دي. من 1200px وطالع الجدول زي ما هو. */
 @media screen and (max-width: 1199px) {
   .table-responsive:has(> #sheetaTable) {
     overflow: auto;
     max-height: 62vh;
-    -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
     scrollbar-color: #0F3D33 #DCE6E2;
   }
@@ -40,10 +39,6 @@
     width: max-content;
     min-width: 100%;
     table-layout: auto;
-    border-collapse: separate;
-    border-spacing: 0;
-    /* لازم overflow ظاهر على الجدول نفسه، وإلا عمود الاسم مايثبتش */
-    overflow: visible;
   }
   #sheetaTable th,
   #sheetaTable td { white-space: nowrap; padding: 10px; vertical-align: middle; }
@@ -56,31 +51,10 @@
   #sheetaTable th:nth-child(10),
   #sheetaTable td:nth-child(10) { min-width: 190px; white-space: normal; }
 
-  /* عمود اسم الطالب ثابت وانت بتسحب */
-  #sheetaTable th:nth-child(2),
-  #sheetaTable td:nth-child(2) {
-    position: sticky;
-    right: 0;
-    z-index: 3;
-    background-color: inherit;
-    background-clip: padding-box;
-    box-shadow: -10px 0 10px -10px rgba(0, 0, 0, .55);
-  }
-  /* رأس الجدول ثابت فوق وانت بتنزل في الصفوف */
-  #sheetaTable thead th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background-color: #0B6E5C;
-    background-image: linear-gradient(135deg, #0B6E5C, #075442);
-  }
-  #sheetaTable thead th:nth-child(2) { z-index: 5; }
-
   .sheeta-scroll-hint { display: block; }
 }
 
-/* شاشات الموبايل: عمود الاسم أضيق وعمودي الضعف/الخطة أضيق شوية
-   عشان كل عمود يبان كامل جنب العمود الثابت */
+/* شاشات الموبايل: عمود الاسم أضيق وعمودي الضعف/الخطة أضيق شوية */
 @media screen and (max-width: 420px) {
   #sheetaTable th:nth-child(2),
   #sheetaTable td:nth-child(2) { min-width: 124px; max-width: 124px; }
