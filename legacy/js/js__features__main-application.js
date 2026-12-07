@@ -4567,7 +4567,7 @@ function sheetaBand_(percentage) {
     if (percentage >= 50) return { key: 'yellow', label: 'أصفر — 50% إلى أقل من 70%' };
     return { key: 'red', label: 'أحمر — أقل من 50%' };
 }
-function sheetaWeaknessReasons_(records, includeAll) {
+function sheetaWeaknessReasons_(records, includeAll, className) {
     var metrics = [
         { key: 'newLesson', label: 'الجديد' },
         { key: 'oldRevision', label: 'الماضي' },
@@ -4575,7 +4575,10 @@ function sheetaWeaknessReasons_(records, includeAll) {
         { key: 'attendance', label: 'الحضور' },
         { key: 'behavior', label: 'السلوك' }
     ];
-    if (records && records.length && typeof isFifthClass === 'function' && isFifthClass(records[0].className)) metrics = metrics.filter(function (m) { return m.key !== 'newLesson' && m.key !== 'oldRevision'; });
+    var resolvedClassName = className || (records && records[0] && records[0].className);
+    if (typeof isFifthClass === 'function' && isFifthClass(resolvedClassName)) {
+        metrics = metrics.filter(function (m) { return m.key !== 'newLesson' && m.key !== 'oldRevision'; });
+    }
     return metrics.map(function (metric, order) {
         var scores = (records || []).map(function (record) {
             if (!record) return null;
@@ -4591,8 +4594,11 @@ function sheetaWeaknessReasons_(records, includeAll) {
         return percentage < 70 ? { label: metric.label, percentage: percentage, order: order } : null;
     }).filter(Boolean).sort(function (a, b) { return a.percentage - b.percentage || a.order - b.order; }).slice(0, includeAll ? 99 : 3);
 }
-function sheetaPlanText_(records) {
-    var weak = sheetaWeaknessReasons_(records, true);
+function sheetaPlanText_(records, className) {
+    var weak = sheetaWeaknessReasons_(records, true, className);
+    // حماية إضافية للسجلات القديمة: الجديد والماضي ممنوعان تمامًا في خامسة.
+    var fifthClass = typeof isFifthClass === 'function' && isFifthClass(className || (records && records[0] && records[0].className));
+    if (fifthClass) weak = weak.filter(function (reason) { return reason.label !== 'الجديد' && reason.label !== 'الماضي'; });
     var attendanceWeak = weak.some(function (reason) { return reason.label === 'الحضور'; });
     var others = weak.filter(function (reason) { return reason.label !== 'الحضور'; }).map(function (reason) { return reason.label; });
     if (!attendanceWeak && !others.length) return '—';
@@ -4613,7 +4619,7 @@ function sheetaRows_(dates, selectedClass) {
         var percentage = maximum > 0 ? (score / maximum) * 100 : 0;
         var presentDays = studentRecords.filter(function (record) { return !(!!record.isAbsent || !!record.absent || String(record.attendanceStatus || '').toLowerCase() === 'absent' || Number(record.attendance) <= 0); }).length;
         var attendancePercentage = studentRecords.length ? (presentDays / studentRecords.length) * 100 : null;
-        return { name: student.name, className: student.className, score: score, maximum: maximum, percentage: percentage, presentDays: presentDays, attendancePercentage: attendancePercentage, recordedDays: studentRecords.length, weaknessReasons: sheetaWeaknessReasons_(studentRecords, true), plan: sheetaPlanText_(studentRecords), band: sheetaBand_(percentage) };
+        return { name: student.name, className: student.className, score: score, maximum: maximum, percentage: percentage, presentDays: presentDays, attendancePercentage: attendancePercentage, recordedDays: studentRecords.length, weaknessReasons: sheetaWeaknessReasons_(studentRecords, true, student.className), plan: sheetaPlanText_(studentRecords, student.className), band: sheetaBand_(percentage) };
     }).sort(function (a, b) {
         var bandOrder = { green: 0, yellow: 1, red: 2 };
         return bandOrder[a.band.key] - bandOrder[b.band.key] || b.percentage - a.percentage || a.className.localeCompare(b.className, 'ar') || a.name.localeCompare(b.name, 'ar');

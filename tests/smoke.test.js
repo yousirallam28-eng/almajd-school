@@ -113,7 +113,11 @@ test('sheeta tab shows all students by day, week, or month with percentage bands
   assert.match(html, /class="table-responsive sheeta-table-container"/);
   assert.match(html, /sheeta-fix-6/);
   assert.match(publicCode, /attendancePercentage/);
-  assert.match(publicCode, /plan: sheetaPlanText_\(studentRecords\)/);
+  assert.match(publicCode, /plan: sheetaPlanText_\(studentRecords, student\.className\)/);
+  assert.match(publicCode, /sheetaWeaknessReasons_\(records, includeAll, className\)/);
+  assert.match(publicCode, /m\.key !== 'newLesson' && m\.key !== 'oldRevision'/);
+  assert.match(publicCode, /reason\.label !== 'الجديد' && reason\.label !== 'الماضي'/);
+  assert.match(publicCode, /sheetaWeaknessReasons_\(studentRecords, true, student\.className\)/);
   assert.match(publicCode, /escapeHtml\(row\.plan\)/);
   const sheetaCss = readFileSync(new URL('../public/legacy/css/sheeta-scroll.css', import.meta.url), 'utf8');
   assert.match(sheetaCss, /\.sheeta-table-container/);
