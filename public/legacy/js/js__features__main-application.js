@@ -712,6 +712,11 @@ window.onload = async function () {
     checkWeeklyAutoBackup();
 };
 function applySheetaExcelStyles_(table, ws) {
+    var metricColors = {
+        green: { fill: 'B7E4C7', font: '0B4F2A' },
+        yellow: { fill: 'FFE08A', font: '6B4900' },
+        red: { fill: 'FFC0B8', font: '8C130A' }
+    };
     var colors = {
         green: { fill: 'E5F6E9', font: '176B37' },
         yellow: { fill: 'FFF6CF', font: '805D00' },
@@ -721,12 +726,14 @@ function applySheetaExcelStyles_(table, ws) {
         var band = row.classList.contains('sheeta-row-green') ? 'green' : row.classList.contains('sheeta-row-yellow') ? 'yellow' : row.classList.contains('sheeta-row-red') ? 'red' : null;
         if (!band) return;
         var color = colors[band];
-        Array.from(row.cells).forEach(function (_, columnIndex) {
+        Array.from(row.cells).forEach(function (cellEl, columnIndex) {
             var cell = ws[XLSX.utils.encode_cell({ r: rowIndex + 1, c: columnIndex })];
             if (!cell) return;
+            var metricBand = cellEl && cellEl.classList ? (cellEl.classList.contains('sheeta-metric-green') ? 'green' : cellEl.classList.contains('sheeta-metric-yellow') ? 'yellow' : cellEl.classList.contains('sheeta-metric-red') ? 'red' : null) : null;
+            var cellColor = metricColors[metricBand] || color;
             cell.s = Object.assign({}, cell.s || {}, {
-                fill: { patternType: 'solid', fgColor: { rgb: color.fill } },
-                font: Object.assign({}, cell.s && cell.s.font || {}, { color: { rgb: color.font } })
+                fill: { patternType: 'solid', fgColor: { rgb: cellColor.fill } },
+                font: Object.assign({}, cell.s && cell.s.font || {}, { color: { rgb: cellColor.font } })
             });
         });
     });
@@ -4530,31 +4537,48 @@ function sheetaBand_(percentage) {
     if (percentage >= 50) return { key: 'yellow', label: 'أصفر — 50% إلى أقل من 70%' };
     return { key: 'red', label: 'أحمر — أقل من 50%' };
 }
+/* خانات التسجيل: كل خانة في عمود، وكل عمود بلون نسبته (أخضر 70+ / أصفر 50–70 / أحمر أقل من 50).
+   الترتيب هنا هو نفس ترتيب التسجيل في الموقع. header هو نص رأس العمود، وlabel هو الاسم المستخدم في أسباب الضعف. */
+var SHEETA_METRIC_FIELDS_ = [
+    { key: 'newLesson', label: 'الجديد', header: 'الجديد' },
+    { key: 'oldRevision', label: 'الماضي', header: 'الماضي' },
+    { key: 'recitation', label: 'التلاوة', header: 'التلاوة' },
+    { key: 'attendance', label: 'الحضور', header: 'الحضور (متوسط)' },
+    { key: 'behavior', label: 'السلوك', header: 'السلوك' },
+    { key: 'homework', label: 'الواجب', header: 'الواجب' }
+];
+function sheetaMetricApplies_(key, className) {
+    // خامسة أولاد/بنات: التسجيل عندهم حضور وسلوك وتلاوة بس.
+    if (typeof isFifthClass === 'function' && isFifthClass(className)) return key === 'attendance' || key === 'behavior' || key === 'recitation';
+    return true;
+}
+function sheetaMetricScores_(records, key) {
+    return (records || []).map(function (record) {
+        if (!record) return null;
+        var absent = !!record.isAbsent || !!record.absent || String(record.attendanceStatus || '').toLowerCase() === 'absent';
+        if (key === 'attendance' && absent) return 0;
+        var value = record[key];
+        if (value === null || value === undefined || String(value).trim() === '') return null;
+        var score = Number(value);
+        return Number.isFinite(score) ? Math.max(0, Math.min(10, score)) : null;
+    }).filter(function (score) { return score !== null; });
+}
+/* نسبة الخانة = متوسط درجاتها في الفترة ÷ 10 × 100. الغياب بيتحسب صفر في الحضور،
+   واليوم اللي الخانة فيه فاضية مش بيتحسب خالص. */
+function sheetaMetricPercent_(records, key) {
+    var scores = sheetaMetricScores_(records, key);
+    if (!scores.length) return null;
+    var average = scores.reduce(function (sum, score) { return sum + score; }, 0) / scores.length;
+    return { average: average, days: scores.length, percentage: Math.round(average / 10 * 1000) / 10 };
+}
 function sheetaWeaknessReasons_(records, includeAll, className) {
-    var metrics = [
-        { key: 'newLesson', label: 'الجديد' },
-        { key: 'oldRevision', label: 'الماضي' },
-        { key: 'recitation', label: 'التلاوة' },
-        { key: 'attendance', label: 'الحضور' },
-        { key: 'behavior', label: 'السلوك' }
-    ];
     var resolvedClassName = className || (records && records[0] && records[0].className);
-    if (typeof isFifthClass === 'function' && isFifthClass(resolvedClassName)) {
-        metrics = metrics.filter(function (m) { return m.key !== 'newLesson' && m.key !== 'oldRevision'; });
-    }
-    return metrics.map(function (metric, order) {
-        var scores = (records || []).map(function (record) {
-            if (!record) return null;
-            var absent = !!record.isAbsent || !!record.absent || String(record.attendanceStatus || '').toLowerCase() === 'absent';
-            if (metric.key === 'attendance' && absent) return 0;
-            var value = record[metric.key];
-            if (value === null || value === undefined || String(value).trim() === '') return null;
-            var score = Number(value);
-            return Number.isFinite(score) ? Math.max(0, Math.min(10, score)) : null;
-        }).filter(function (score) { return score !== null; });
-        if (!scores.length) return null;
-        var percentage = Math.round(scores.reduce(function (sum, score) { return sum + score; }, 0) / (scores.length * 10) * 1000) / 10;
-        return percentage < 70 ? { label: metric.label, percentage: percentage, order: order } : null;
+    return SHEETA_METRIC_FIELDS_.filter(function (metric) {
+        return metric.key !== 'homework' && sheetaMetricApplies_(metric.key, resolvedClassName);
+    }).map(function (metric, order) {
+        var summary = sheetaMetricPercent_(records, metric.key);
+        if (!summary) return null;
+        return summary.percentage < 70 ? { label: metric.label, percentage: summary.percentage, order: order } : null;
     }).filter(Boolean).sort(function (a, b) { return a.percentage - b.percentage || a.order - b.order; }).slice(0, includeAll ? 99 : 3);
 }
 function sheetaPlanText_(records, className) {
@@ -4582,11 +4606,21 @@ function sheetaRows_(dates, selectedClass) {
         var percentage = maximum > 0 ? (score / maximum) * 100 : 0;
         var presentDays = studentRecords.filter(function (record) { return !(!!record.isAbsent || !!record.absent || String(record.attendanceStatus || '').toLowerCase() === 'absent' || Number(record.attendance) <= 0); }).length;
         var attendancePercentage = studentRecords.length ? (presentDays / studentRecords.length) * 100 : null;
-        return { name: student.name, className: student.className, score: score, maximum: maximum, percentage: percentage, presentDays: presentDays, attendancePercentage: attendancePercentage, recordedDays: studentRecords.length, weaknessReasons: sheetaWeaknessReasons_(studentRecords, true, student.className), plan: sheetaPlanText_(studentRecords, student.className), band: sheetaBand_(percentage) };
+        var metrics = {};
+        SHEETA_METRIC_FIELDS_.forEach(function (field) {
+            metrics[field.key] = sheetaMetricApplies_(field.key, student.className) ? sheetaMetricPercent_(studentRecords, field.key) : null;
+        });
+        return { name: student.name, className: student.className, score: score, maximum: maximum, percentage: percentage, presentDays: presentDays, attendancePercentage: attendancePercentage, recordedDays: studentRecords.length, weaknessReasons: sheetaWeaknessReasons_(studentRecords, true, student.className), plan: sheetaPlanText_(studentRecords, student.className), band: sheetaBand_(percentage), metrics: metrics };
     }).sort(function (a, b) {
         var bandOrder = { green: 0, yellow: 1, red: 2 };
         return bandOrder[a.band.key] - bandOrder[b.band.key] || b.percentage - a.percentage || a.className.localeCompare(b.className, 'ar') || a.name.localeCompare(b.name, 'ar');
     });
+}
+function sheetaMetricCellHtml_(field, summary) {
+    if (!summary) return '<td class="sheeta-metric-cell sheeta-metric-empty">—</td>';
+    var band = sheetaBand_(summary.percentage);
+    var hint = field.label + ': متوسط ' + summary.average.toFixed(1) + ' من 10 في ' + summary.days + ' يوم = ' + summary.percentage.toFixed(0) + '%';
+    return '<td class="sheeta-metric-cell sheeta-metric-' + band.key + '" title="' + escapeHtml(hint) + '">' + summary.percentage.toFixed(0) + '%</td>';
 }
 function renderSheetaTable() {
     var table = document.getElementById('sheetaTable');
@@ -4620,11 +4654,13 @@ function renderSheetaTable() {
     var rows = sheetaRows_(dates, selectedClass);
     var counts = rows.reduce(function (result, row) { result[row.band.key] += 1; return result; }, { green: 0, yellow: 0, red: 0 });
     if (summary) summary.innerHTML = '<strong>عدد الطلاب: ' + rows.length + '</strong> &nbsp; | &nbsp; <span style="color:#167c3a;font-weight:800;">أخضر: ' + counts.green + '</span> &nbsp; <span style="color:#9a6a00;font-weight:800;">أصفر: ' + counts.yellow + '</span> &nbsp; <span style="color:#b42318;font-weight:800;">أحمر: ' + counts.red + '</span>';
+    var metricFields = SHEETA_METRIC_FIELDS_;
     tbody.innerHTML = rows.length ? rows.map(function (row, index) {
         var rowStyle = row.band.key === 'green' ? 'background:#e5f6e9;color:#176b37;' : row.band.key === 'yellow' ? 'background:#fff6cf;color:#805d00;' : 'background:#ffe5e2;color:#a51d16;';
         var weakness = row.weaknessReasons.length ? row.weaknessReasons.map(function (reason) { return reason.label + ' ' + reason.percentage.toFixed(0) + '%'; }).join('، ') : row.band.key === 'green' ? '—' : 'لا يوجد مجال منفرد أقل من ٧٠٪';
-        return '<tr class="sheeta-row-' + row.band.key + '" style="' + rowStyle + '"><td>' + (index + 1) + '</td><td class="sheeta-student-name" style="font-weight:800;">' + escapeHtml(row.name) + '</td><td>' + escapeHtml(row.className) + '</td><td><strong>' + row.score.toFixed(1).replace('.0', '') + ' / ' + row.maximum + '</strong></td><td><strong>' + row.percentage.toFixed(1) + '%</strong></td><td>' + row.recordedDays + ' / ' + dates.length + '</td><td>' + (row.attendancePercentage === null ? '—' : '<strong>' + row.attendancePercentage.toFixed(0) + '%</strong> <small>(' + row.presentDays + ' / ' + row.recordedDays + ')</small>') + '</td><td>' + escapeHtml(row.band.label) + '</td><td>' + escapeHtml(weakness) + '</td><td style="font-weight:800;">' + escapeHtml(row.plan) + '</td></tr>';
-    }).join('') : '<tr><td colspan="10">لا توجد أسماء طلاب لعرضها.</td></tr>';
+        var metricCells = metricFields.map(function (field) { return sheetaMetricCellHtml_(field, row.metrics ? row.metrics[field.key] : null); }).join('');
+        return '<tr class="sheeta-row-' + row.band.key + '" style="' + rowStyle + '"><td>' + (index + 1) + '</td><td class="sheeta-student-name" style="font-weight:800;">' + escapeHtml(row.name) + '</td><td>' + escapeHtml(row.className) + '</td><td><strong>' + row.score.toFixed(1).replace('.0', '') + ' / ' + row.maximum + '</strong></td><td><strong>' + row.percentage.toFixed(1) + '%</strong></td><td>' + row.recordedDays + ' / ' + dates.length + '</td><td>' + (row.attendancePercentage === null ? '—' : '<strong>' + row.attendancePercentage.toFixed(0) + '%</strong> <small>(' + row.presentDays + ' / ' + row.recordedDays + ')</small>') + '</td>' + metricCells + '<td>' + escapeHtml(row.band.label) + '</td><td>' + escapeHtml(weakness) + '</td><td style="font-weight:800;">' + escapeHtml(row.plan) + '</td></tr>';
+    }).join('') : '<tr><td colspan="16">لا توجد أسماء طلاب لعرضها.</td></tr>';
     var periodSelectLabel = period === 'day' ? 'اليوم' : period === 'week' ? 'الأسبوع' : period === 'month' ? 'الشهر' : 'كل الأيام';
     if (summary) summary.setAttribute('data-period-label', periodSelectLabel);
 }
