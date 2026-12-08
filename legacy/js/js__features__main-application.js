@@ -4593,6 +4593,8 @@ function sheetaMetricScores_(records, key) {
     return (records || []).map(function (record) {
         if (!record) return null;
         var absent = !!record.isAbsent || !!record.absent || String(record.attendanceStatus || '').toLowerCase() === 'absent';
+        /* الأيام اللي الطالب غايب فيها ما بتتحسبش في معدل الخانات (ما عدا الحضور نفسه). */
+        if (absent && key !== 'attendance') return null;
         if (key === 'attendance' && absent) return 0;
         var value = record[key];
         if (value === null || value === undefined || String(value).trim() === '') return null;
@@ -4634,15 +4636,17 @@ function sheetaRows_(dates, selectedClass) {
         var studentRecords = (dailyRecords || []).filter(function (record) {
             return record && !record._deleted && record.className === student.className && (record.studentId === student.id || record.studentId === student.studentId || record.studentName === student.name) && dates.indexOf(String(record.dateISO || '').slice(0, 10)) !== -1;
         });
-        var score = 0;
-        var maximum = dates.reduce(function (sum) { return sum + getDailyMax(student.className); }, 0);
-        dates.forEach(function (dateISO) {
-            var record = studentRecords.find(function (item) { return String(item.dateISO || '').slice(0, 10) === dateISO; });
-            if (record) score += (!!record.isAbsent || !!record.absent || String(record.attendanceStatus || '').toLowerCase() === 'absent') ? 0 : Number(getDailyTotal(record)) || 0;
+        /* الدرجة والنسبة بيتحسبوا على الأيام اللي الطالب حضرها بس، فالغياب ما ينزّلش المعدل.
+           الحضور لوحده هو اللي بيتحسب على مجموع أيام الفترة. */
+        var attendedRecords = studentRecords.filter(function (record) {
+            if (!!record.isAbsent || !!record.absent || String(record.attendanceStatus || '').toLowerCase() === 'absent') return false;
+            return !(Number(record.attendance) <= 0);
         });
+        var score = attendedRecords.reduce(function (sum, record) { return sum + (Number(getDailyTotal(record)) || 0); }, 0);
+        var maximum = attendedRecords.length * getDailyMax(student.className);
         var percentage = maximum > 0 ? (score / maximum) * 100 : 0;
-        var presentDays = studentRecords.filter(function (record) { return !(!!record.isAbsent || !!record.absent || String(record.attendanceStatus || '').toLowerCase() === 'absent' || Number(record.attendance) <= 0); }).length;
-        var attendancePercentage = studentRecords.length ? (presentDays / studentRecords.length) * 100 : null;
+        var presentDays = attendedRecords.length;
+        var attendancePercentage = dates.length ? (presentDays / dates.length) * 100 : null;
         var metrics = {};
         SHEETA_METRIC_FIELDS_.forEach(function (field) {
             metrics[field.key] = sheetaMetricApplies_(field.key, student.className) ? sheetaMetricPercent_(studentRecords, field.key) : null;
@@ -4696,7 +4700,7 @@ function renderSheetaTable() {
         var rowStyle = row.band.key === 'green' ? 'background:#e5f6e9;color:#176b37;' : row.band.key === 'yellow' ? 'background:#fff6cf;color:#805d00;' : 'background:#ffe5e2;color:#a51d16;';
         var weakness = row.weaknessReasons.length ? row.weaknessReasons.map(function (reason) { return reason.label + ' ' + reason.percentage.toFixed(0) + '%'; }).join('، ') : row.band.key === 'green' ? '—' : 'لا يوجد مجال منفرد أقل من ٧٠٪';
         var metricCells = metricFields.map(function (field) { return sheetaMetricCellHtml_(field, row.metrics ? row.metrics[field.key] : null); }).join('');
-        return '<tr class="sheeta-row-' + row.band.key + '" style="' + rowStyle + '"><td>' + (index + 1) + '</td><td class="sheeta-student-name" style="font-weight:800;">' + escapeHtml(row.name) + '</td><td>' + escapeHtml(row.className) + '</td><td><strong>' + row.score.toFixed(1).replace('.0', '') + ' / ' + row.maximum + '</strong></td><td><strong>' + row.percentage.toFixed(1) + '%</strong></td><td>' + row.recordedDays + ' / ' + dates.length + '</td><td>' + (row.attendancePercentage === null ? '—' : '<strong>' + row.attendancePercentage.toFixed(0) + '%</strong> <small>(' + row.presentDays + ' / ' + row.recordedDays + ')</small>') + '</td>' + metricCells + '<td>' + escapeHtml(row.band.label) + '</td><td>' + escapeHtml(weakness) + '</td><td style="font-weight:800;">' + escapeHtml(row.plan) + '</td></tr>';
+        return '<tr class="sheeta-row-' + row.band.key + '" style="' + rowStyle + '"><td>' + (index + 1) + '</td><td class="sheeta-student-name" style="font-weight:800;">' + escapeHtml(row.name) + '</td><td>' + escapeHtml(row.className) + '</td><td><strong>' + row.score.toFixed(1).replace('.0', '') + ' / ' + row.maximum + '</strong></td><td><strong>' + row.percentage.toFixed(1) + '%</strong></td><td>' + row.recordedDays + ' / ' + dates.length + '</td><td>' + (row.attendancePercentage === null ? '—' : '<strong>' + row.attendancePercentage.toFixed(0) + '%</strong> <small>(' + row.presentDays + ' / ' + dates.length + ')</small>') + '</td>' + metricCells + '<td>' + escapeHtml(row.band.label) + '</td><td>' + escapeHtml(weakness) + '</td><td style="font-weight:800;">' + escapeHtml(row.plan) + '</td></tr>';
     }).join('') : '<tr><td colspan="16">لا توجد أسماء طلاب لعرضها.</td></tr>';
     var periodSelectLabel = period === 'day' ? 'اليوم' : period === 'week' ? 'الأسبوع' : period === 'month' ? 'الشهر' : 'كل الأيام';
     if (summary) summary.setAttribute('data-period-label', periodSelectLabel);
