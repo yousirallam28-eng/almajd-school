@@ -39,7 +39,8 @@ test('field percentage is the average score out of ten, absences count as zero, 
   const run = (records, key) => JSON.parse(vm.runInContext(`JSON.stringify(sheetaMetricPercent_(${JSON.stringify(records)}, ${JSON.stringify(key)}))`, ctx));
   assert.deepEqual(run([{ newLesson: 7 }, { newLesson: 8 }, { newLesson: 9 }], 'newLesson'), { average: 8, days: 3, percentage: 80 });
   assert.deepEqual(run([{ recitation: 6 }, { recitation: null }, { recitation: '' }], 'recitation'), { average: 6, days: 1, percentage: 60 });
-  assert.deepEqual(run([{ isAbsent: true }, { attendance: 10 }], 'attendance'), { average: 5, days: 2, percentage: 50 });
+  assert.deepEqual(run([{ isAbsent: true }, { attendance: 10 }], 'attendance'), { average: 5, days: 2, percentage: 50 }, 'الحضور لوحده الغياب بيتحسب فيه صفر');
+  assert.deepEqual(run([{ isAbsent: true, recitation: 2 }, { recitation: 8 }], 'recitation'), { average: 8, days: 1, percentage: 80 }, 'يوم الغياب ما بينزلش معدل التلاوة');
   assert.equal(run([{ newLesson: 10 }], 'homework'), null, 'الخانة الفاضية تظهر شرطة مش صفر');
 });
 
@@ -86,4 +87,42 @@ test('both script copies render the metric cells from the same row data', () => 
   assert.match(liveJs, /metrics: metrics/);
   assert.match(liveJs, /metricCells = metricFields\.map/);
   assert.match(liveJs, /colspan="16"/);
+});
+
+// نفس دالة صفوف الشيتة بتتقيّم لوحدها بستَبس بسيطة للدوال اللي براها.
+function rowsSandbox() {
+  const start = liveJs.indexOf('var SHEETA_METRIC_FIELDS_ = [');
+  const end = liveJs.indexOf('function sheetaMetricCellHtml_');
+  assert.ok(start > 0 && end > start, 'sheet row helpers should exist');
+  const band = liveJs.match(/function sheetaBand_\(percentage\) \{[\s\S]*?\n\}/)[0];
+  const ctx = {
+    isFifthClass: (name) => typeof name === 'string' && name.indexOf('خامسة') === 0,
+    getDailyMax: (name) => (typeof name === 'string' && name.indexOf('خامسة') === 0 ? 30 : 70),
+    getDailyTotal: (r) => (r.attendance || 0) + (r.behavior || 0) + (r.newLesson || 0) + (r.oldRevision || 0) + (r.recitation || 0) + (r.homework || 0) + (r.tajweed || 0),
+    studentsData: [],
+    dailyRecords: []
+  };
+  vm.createContext(ctx);
+  vm.runInContext(`${band}\n${liveJs.slice(start, end)}`, ctx);
+  return ctx;
+}
+
+test('الدرجة على أيام الحضور ونسبة الحضور على مجموع الأيام', () => {
+  const ctx = rowsSandbox();
+  ctx.studentsData = [{ name: 'طالب', className: 'رابعة - أولاد' }];
+  const present = (day) => ({ studentName: 'طالب', className: 'رابعة - أولاد', dateISO: day, attendance: 10, behavior: 10, newLesson: 10, oldRevision: 10, recitation: 10, homework: 10, tajweed: 10 });
+  const absent = (day) => ({ studentName: 'طالب', className: 'رابعة - أولاد', dateISO: day, isAbsent: true, attendance: 0 });
+  ctx.dailyRecords = [present('2026-12-01'), present('2026-12-02'), present('2026-12-03'), absent('2026-12-04'), absent('2026-12-05')];
+  const days = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'];
+  const rows = JSON.parse(vm.runInContext(`JSON.stringify(sheetaRows_(${JSON.stringify(days)}, ''))`, ctx));
+  assert.equal(rows.length, 1);
+  const row = rows[0];
+  assert.equal(row.score, 210, 'درجات الأيام اللي حضرها بس');
+  assert.equal(row.maximum, 210, 'المقام على أيام الحضور بس');
+  assert.equal(row.percentage, 100, 'الغياب ما ينزّلش النسبة');
+  assert.equal(row.presentDays, 3);
+  assert.equal(row.recordedDays, 5);
+  assert.equal(row.attendancePercentage, 60, 'نسبة الحضور = 3 من 5 أيام الفترة');
+  assert.equal(row.band.key, 'green');
+  assert.equal(row.metrics.recitation.percentage, 100, 'معدل الخانات على أيام الحضور');
 });
