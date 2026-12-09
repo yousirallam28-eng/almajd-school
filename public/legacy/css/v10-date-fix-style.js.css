@@ -6,7 +6,8 @@
 body.record-date-nav-allowed .v10-daily-date-bar{display:flex!important;}
 /* الواجهة القديمة تظل مخفية؛ واجهة V10 هي التي تظهر عند السماح. */
 .daily-hidden-field{display:none!important;}
-#v10DailyDateStatus{display:none!important;}
+#v10DailyDateStatus{display:none;}
+body.record-date-nav-allowed #v10DailyDateStatus{display:block;}
 .v10-daily-date-bar .v10-date-label{font-weight:900;color:var(--primary-dark);font-size:1.05em}
 .v10-daily-date-bar button{min-width:110px}
 .v10-daily-date-bar input{height:44px;border:2px solid var(--border-soft-strong);border-radius:10px;padding:6px 10px;font-weight:900;font-family:inherit;text-align:center}
