@@ -4795,4 +4795,2790 @@ function exportSheetaFinalReportExcel() {
     var followUpAoa = [['اسم الطالب', 'الفصل', 'التصنيف', 'النسبة الإجمالية', 'أيام الرصد', 'أسباب الضعف (حتى 3)']];
     followUpRows.forEach(function (row) {
         var reasons = row.weaknessReasons.map(function (reason) { return reason.label + ' أقل من ٧٠٪ (' + reason.percentage.toFixed(1) + '%)'; });
-        follow
+        followUpAoa.push([row.name, row.className, row.band.label, row.percentage.toFixed(1) + '%', row.recordedDays + ' / ' + dates.length, reasons.length ? reasons.join('، ') : 'لا يوجد مجال منفرد أقل من ٧٠٪ ضمن السجلات المتاحة']);
+    });
+    var followUpWs = XLSX.utils.aoa_to_sheet(followUpAoa);
+    followUpWs['!cols'] = [{ wch: 28 }, { wch: 18 }, { wch: 28 }, { wch: 18 }, { wch: 16 }, { wch: 64 }];
+    followUpRows.forEach(function (row, index) { sheetaExcelBandStyle_(followUpWs['C' + (index + 2)], row.band.key); });
+    XLSX.utils.book_append_sheet(wb, followUpWs, 'أسباب الضعف');
+    XLSX.writeFile(wb, 'التقرير_النهائي.xlsx');
+}
+var weeklySheetRows_ = [];
+function showWeeklySheetBehaviorReason(index) {
+    var record = weeklySheetRows_[Number(index)];
+    if (!record)
+        return;
+    var score = Number(record.behavior == null ? 0 : record.behavior);
+    var reason = studentBehaviorReasonText_(record);
+    if (!reason && score < 10)
+        reason = "تم خصم ".concat(Math.max(0, 10 - score), " درجات من السلوك دون تسجيل سبب تفصيلي.");
+    showBehaviorReasons(reason);
+}
+function renderWeeklySheetTable() {
+    var table = document.getElementById('weeklySheetTable');
+    var classSelect = document.getElementById('analysisClassSelect');
+    var studentSelect = document.getElementById('analysisStudentSelect');
+    var weekSelect = document.getElementById('analysisWeekSelect');
+    var selectedStudentLabel = document.getElementById('weekly-sheet-selected-student');
+    if (!table || !classSelect || !studentSelect || !weekSelect)
+        return;
+    var thead = table.querySelector('thead');
+    var tbody = table.querySelector('tbody');
+    if (!thead || !tbody)
+        return;
+    var selectedWeekKey = weekSelect.value;
+    var selectedClass = classSelect.value;
+    var studentName = studentSelect.value;
+    var selectedDate = (document.getElementById('weeklySheetDateFilter') || {}).value || '';
+    var dateHint = document.getElementById('weeklySheetDateHint');
+    if (dateHint)
+        dateHint.textContent = selectedDate
+            ? "التاريخ المحدد: ".concat(selectedDate.split('-').reverse().join('/'))
+            : 'لا يوجد يوم محدد — يتم عرض الأسبوع كاملًا.';
+    if (!selectedClass || !studentName || (!selectedWeekKey && !selectedDate)) {
+        weeklySheetRows_ = [];
+        if (selectedStudentLabel)
+            selectedStudentLabel.textContent = 'اختر الطالب من أعلى التحليل والأسبوع، أو حدد تاريخًا لعرض يوم واحد.';
+        thead.innerHTML = '';
+        tbody.innerHTML = '<tr><td>اختر الطالب والأسبوع لعرض شيتة الأسبوع.</td></tr>';
+        return;
+    }
+    var weekParts = selectedWeekKey.split('_');
+    if (selectedStudentLabel)
+        selectedStudentLabel.textContent = selectedDate
+            ? "الطالب المختار: ".concat(studentName, " — ").concat(selectedClass, " — اليوم المحدد: ").concat(selectedDate.split('-').reverse().join('/'))
+            : "الطالب المختار: ".concat(studentName, " — ").concat(selectedClass, " — الأسبوع: ").concat(weekParts[0] || '', " إلى ").concat(weekParts[1] || '');
+    if (shariaIsClass_(selectedClass)) {
+        var shariaWeekKey = selectedDate ? getWeekKey(selectedDate) : selectedWeekKey;
+        weeklySheetRows_ = getAnalysisRecords(studentName, selectedClass, shariaWeekKey).filter(function (record) {
+            return !selectedDate || String(record.dateISO || '').slice(0, 10) === selectedDate;
+        }).sort(function (a, b) { return String(a.dateISO || '').localeCompare(String(b.dateISO || '')); });
+        var shariaHeaders = ['التاريخ', 'اليوم', 'اسم الطالب/الطالبة', 'الحضور / 10', 'السلوك / 10', 'المقرر', 'درجة الامتحان / 100'];
+        thead.innerHTML = '<tr>' + shariaHeaders.map(function (label) { return '<th>' + escapeHtml(label) + '</th>'; }).join('') + '</tr>';
+        if (!weeklySheetRows_.length) {
+            tbody.innerHTML = '<tr><td colspan="7">' + (selectedDate ? 'لا توجد تسجيلات في هذا اليوم للطالب المختار.' : 'لا توجد تسجيلات لهذا الأسبوع للطالب المختار.') + '</td></tr>';
+            return;
+        }
+        var shariaDayNames = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        tbody.innerHTML = weeklySheetRows_.map(function (record) {
+            var dateValue = String(record.dateISO || '').slice(0, 10);
+            var parsedDate = new Date(dateValue + 'T12:00:00');
+            var dayName = record.dayName || (Number.isFinite(parsedDate.getTime()) ? shariaDayNames[parsedDate.getDay()] : '-');
+            var isAbsent = !!record.absent || Number(record.attendance || 0) === 0;
+            var absenceStyle = isAbsent ? ' style="color:#c62828;font-weight:900;background:#fff3f3;"' : '';
+            return '<tr><td' + absenceStyle + '>' + escapeHtml(dateValue || '-') + '</td><td' + absenceStyle + '><strong>' +
+                escapeHtml(isAbsent ? dayName + ' (غياب)' : dayName) + '</strong></td><td><strong>' + escapeHtml(record.studentName || '-') +
+                '</strong></td><td>' + escapeHtml(record.attendance == null ? 0 : record.attendance) + '</td><td>' +
+                escapeHtml(record.behavior == null ? 0 : record.behavior) + '</td><td>' + escapeHtml(record.subject || '-') + '</td><td>' +
+                escapeHtml(record.examScore == null ? 0 : record.examScore) + '</td></tr>';
+        }).join('');
+        return;
+    }
+    var fifth = isFifthClass(selectedClass);
+    var displayRecordedValue = function (value) { return value == null || String(value).trim() === '' ? '-' : value; };
+    var fixedColumns = [
+        { key: 'attendance', label: 'الحضور / 10', read: function (r) { return r.attendance == null ? 0 : r.attendance; } },
+        { key: 'behavior', label: 'السلوك / 10', read: function (r) { return r.behavior == null ? 0 : r.behavior; } }
+    ];
+    var studyGroups = [];
+    if (!fifth) {
+        studyGroups.push({
+            columns: [
+                { key: 'newLesson', label: 'الجديد / 10', read: function (r) { return r.newLesson == null ? 0 : r.newLesson; } },
+                { key: 'newTopicToday', label: 'مقرر الجديد اليوم', read: function (r) { return displayRecordedValue(r.newTopicToday || r.newTopicText); } },
+                { key: 'newTopicRecited', label: 'مقرر الجديد الذي تم تسميعه', read: function (r) { return displayRecordedValue(r.newTopicRecited); } },
+                { key: 'newPagesCount', label: 'صفحات الجديد', read: function (r) { return displayRecordedValue(r.newPagesCount); } },
+                { key: 'newRecitationCount', label: 'مرات تسميع الجديد', read: function (r) { return displayRecordedValue(r.newRecitationCount); } }
+            ]
+        });
+        studyGroups.push({
+            columns: [
+                { key: 'oldRevision', label: 'الماضي / 10', read: function (r) { return r.oldRevision == null ? 0 : r.oldRevision; } },
+                { key: 'oldTopicToday', label: 'مقرر الماضي اليوم', read: function (r) { return displayRecordedValue(r.oldTopicToday || r.oldTopicText); } },
+                { key: 'oldTopicRecited', label: 'مقرر الماضي الذي تم تسميعه', read: function (r) { return displayRecordedValue(r.oldTopicRecited); } },
+                { key: 'oldPagesCount', label: 'صفحات الماضي', read: function (r) { return displayRecordedValue(r.oldPagesCount); } },
+                { key: 'oldRecitationCount', label: 'مرات تسميع الماضي', read: function (r) { return displayRecordedValue(r.oldRecitationCount); } }
+            ]
+        });
+    }
+    studyGroups.push({
+        columns: [
+            { key: 'recitation', label: 'التلاوة / 10', read: function (r) { return r.recitation == null ? 0 : r.recitation; } },
+            { key: 'recitationTopicToday', label: 'مقرر التلاوة اليوم', read: function (r) { return displayRecordedValue(r.recitationTopicToday || r.recitationTopic); } },
+            { key: 'recitationTopicRecited', label: 'مقرر التلاوة الذي تم تسميعه', read: function (r) { return displayRecordedValue(r.recitationTopicRecited); } },
+            { key: 'recitationPagesCount', label: 'صفحات/أجزاء التلاوة', read: function (r) { return displayRecordedValue(r.recitationPagesCount); } },
+            { key: 'recitationRecitationCount', label: 'مرات تسميع التلاوة', read: function (r) { return displayRecordedValue(r.recitationRecitationCount); } }
+        ]
+    });
+    var tailColumns = fifth ? [] : [
+        { key: 'homework', label: 'الواجب / 10', read: function (r) { return r.homework == null ? 0 : r.homework; } },
+        { key: 'tajweed', label: 'التجويد / 10', read: function (r) { return r.tajweed == null ? 0 : r.tajweed; } }
+    ];
+    tailColumns.push({ key: 'total', label: 'المجموع', read: function (r) { return "".concat(getDailyTotal(r), " / ").concat(getDailyRecordMax(r)); } });
+    var groupedColumns = studyGroups.reduce(function (all, group) { return all.concat(group.columns); }, []);
+    var columns = fixedColumns.concat(groupedColumns, tailColumns);
+    var headers = ['التاريخ', 'اليوم', 'اسم الطالب/الطالبة'];
+    headers = headers.concat(columns.map(function (column) { return column.label; }));
+    thead.innerHTML = '<tr>' + headers.map(function (label) { return '<th>' + escapeHtml(label) + '</th>'; }).join('') + '</tr>';
+    weeklySheetRows_ = dailyRecords.filter(function (record) {
+        return record.className === selectedClass && record.studentName === studentName && record.dateISO &&
+            (selectedDate ? String(record.dateISO) === selectedDate : getWeekKey(record.dateISO) === selectedWeekKey);
+    }).slice().sort(function (a, b) {
+        return String(a.dateISO).localeCompare(String(b.dateISO)) || String(a.studentName || '').localeCompare(String(b.studentName || ''), 'ar');
+    });
+    if (!weeklySheetRows_.length) {
+        tbody.innerHTML = '<tr><td colspan="' + (3 + columns.length) + '">' +
+            (selectedDate ? 'لا توجد تسجيلات في هذا اليوم للطالب المختار.' : 'لا توجد تسجيلات لهذا الأسبوع للطالب المختار.') + '</td></tr>';
+        return;
+    }
+    var dayNames = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    tbody.innerHTML = weeklySheetRows_.map(function (record, index) {
+        var dateValue = String(record.dateISO || '');
+        var parsedDate = new Date(dateValue + 'T12:00:00');
+        var dayName = record.dayName || (Number.isFinite(parsedDate.getTime()) ? dayNames[parsedDate.getDay()] : '-');
+        var isAbsent = !!record.isAbsent || !!record.absent || String(record.attendanceStatus || '').toLowerCase() === 'absent';
+        var absenceStyle = isAbsent ? ' style="color:#c62828;font-weight:900;background:#fff3f3;"' : '';
+        var displayedDayName = isAbsent ? "".concat(dayName, " (غياب)") : dayName;
+        var cells = columns.map(function (column) {
+            var value = column.read(record);
+            if (column.key !== 'behavior')
+                return '<td>' + escapeHtml(value) + '</td>';
+            var behaviorScore = Number(value) || 0;
+            var reason = studentBehaviorReasonText_(record);
+            var reasonButton = reason || behaviorScore < 10
+                ? '<button type="button" class="behavior-reason-icon" title="عرض سبب خصم السلوك" aria-label="عرض سبب خصم السلوك" style="appearance:none;border:0!important;background:transparent!important;padding:0 3px;color:#2563eb!important;font:inherit;" onclick="showWeeklySheetBehaviorReason(' + index + ')">ⓘ</button>'
+                : '';
+            return '<td>' + escapeHtml(value) + reasonButton + '</td>';
+        }).join('');
+        return '<tr><td' + absenceStyle + '>' + escapeHtml(dateValue || '-') + '</td><td' + absenceStyle + '><strong>' + escapeHtml(displayedDayName) + '</strong></td><td><strong>' +
+            escapeHtml(record.studentName || '-') + '</strong></td>' + cells + '</tr>';
+    }).join('');
+}
+function clearWeeklySheetDateFilter() {
+    var dateFilter = document.getElementById('weeklySheetDateFilter');
+    if (dateFilter) dateFilter.value = '';
+    renderWeeklySheetTable();
+}
+function getMonthWorkingDays(year, month) {
+    var workingDays = [];
+    var date = new Date(year, month, 1);
+    var monthNum = Number(month);
+    while (date.getMonth() === monthNum) {
+        var dayOfWeek = date.getDay();
+        if (dayOfWeek >= 0 && dayOfWeek <= 4) {
+            var tzoffset = date.getTimezoneOffset() * 60000;
+            var iso = new Date(date.getTime() - tzoffset).toISOString().slice(0, 10);
+            var dayNames = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
+            workingDays.push({
+                dateISO: iso,
+                dayName: dayNames[dayOfWeek],
+                dayNum: date.getDate()
+            });
+        }
+        date.setDate(date.getDate() + 1);
+    }
+    return workingDays;
+}
+function renderMonthlyReport() {
+    if (shouldDeferHeavyRender_(['monthly-report', 'monthlyReport'])) return;
+    var month = document.getElementById('reportMonth').value;
+    var year = document.getElementById('reportYear').value;
+    var selectedClass = document.getElementById('monthlyClassSelect').value;
+    var thead = document.querySelector('#monthlyReportTable thead');
+    var tbody = document.querySelector('#monthlyReportTable tbody');
+    if (!thead || !tbody)
+        return;
+    var workingDays = getMonthWorkingDays(year, month);
+    var headerHtml = '<tr><th style="min-width: 150px; position: sticky; right: 0; background: #f8f9fa; z-index: 2;">اسم الطالب/الطالبة</th>';
+    workingDays.forEach(function (wd) {
+        var parts = wd.dateISO.split('-');
+        var shortDate = "".concat(parts[2], "/").concat(parts[1]);
+        headerHtml += "<th style=\"font-size:0.78em; padding:5px 3px; min-width:42px;\">".concat(wd.dayName, "<br><span style=\"color:#666;\">").concat(shortDate, "</span></th>");
+    });
+    headerHtml += '<th>أيام الحضور</th><th>مجموع الشهر</th><th>متوسط الشهر</th><th>مجموع التجويد</th><th>نسبة الحضور</th><th>نسبة التقييم</th></tr>';
+    thead.innerHTML = headerHtml;
+    tbody.innerHTML = '';
+    var classStudents = studentsData
+        .filter(function (s) { return s.className === selectedClass; })
+        .map(function (s) { return s.name; })
+        .sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+    if (classStudents.length === 0) {
+        tbody.innerHTML = "<tr><td colspan=\"".concat(workingDays.length + 7, "\">\u0644\u0627 \u064A\u0648\u062C\u062F \u0637\u0644\u0627\u0628 \u0645\u0633\u062C\u0644\u064A\u0646 \u0641\u064A \u0647\u0630\u0627 \u0627\u0644\u0635\u0641</td></tr>");
+        renderBarChart('monthlyReportChart', function (c) { return monthlyReportChartInstance = c; }, function () { return monthlyReportChartInstance; }, [], [], 'متوسط الشهر');
+        return;
+    }
+    var chartLabels = [];
+    var chartData = [];
+    classStudents.forEach(function (student) {
+        var rowHtml = "<tr><td style=\"font-weight:bold; text-align:right; position: sticky; right: 0; background: white; z-index: 1;\"><button type=\"button\" onclick='showStudentReportChart(".concat(JSON.stringify(student), ", \"monthly\")' style=\"border:0;background:none;color:var(--primary-dark);font:inherit;font-weight:800;cursor:pointer;text-decoration:underline;text-decoration-color:var(--accent-gold);\">").concat(student, "</button></td>");
+        var totalScore = 0;
+        var attendedDaysCount = 0;
+        var recordedDaysCount = 0;
+        workingDays.forEach(function (wd) {
+            var rec = dailyRecords.find(function (r) { return r.className === selectedClass && r.studentName === student && r.dateISO === wd.dateISO; });
+            if (rec) {
+                recordedDaysCount++;
+                var dailyScore = getDailyTotal(rec);
+                totalScore += dailyScore;
+                if (rec.attendance > 0)
+                    attendedDaysCount++;
+                rowHtml += "<td style=\"font-weight:bold; color:var(--primary-dark); background:#f9fbf9;\">".concat(dailyScore, "</td>");
+            }
+            else {
+                rowHtml += "<td style=\"color:#ccc;\">-</td>";
+            }
+        });
+        var dailyMax = getDailyMax(selectedClass);
+        // المتوسط الشهري يُحسب على جميع أيام العمل في الشهر، حتى لو تم تسجيل يوم واحد فقط.
+        var maxPossibleScore = workingDays.length * dailyMax;
+        var monthlyAverage = workingDays.length > 0 ? (totalScore / workingDays.length).toFixed(1) : 0;
+        var overallPerc = maxPossibleScore > 0 ? ((totalScore / maxPossibleScore) * 100).toFixed(1) : 0;
+        var attPerc = workingDays.length > 0 ? ((attendedDaysCount / workingDays.length) * 100).toFixed(1) : 0;
+        var badgeOverall = parseFloat(overallPerc) >= 75 ? 'badge-green' : 'badge-yellow';
+        var badgeAtt = parseFloat(attPerc) >= 75 ? 'badge-blue' : 'badge-yellow';
+        var tajweedRecords = dailyRecords.filter(function (r) { return r.className === selectedClass && r.studentName === student && workingDays.some(function (w) { return w.dateISO === r.dateISO; }); });
+        var tajweedTotal = tajweedRecords.reduce(function (sum, r) { return sum + Number(r.tajweed || 0); }, 0);
+        var tajweedMax = workingDays.length * 10;
+        var tajweedStar = tajweedMax > 0 && ((tajweedTotal / tajweedMax) * 100) > 70 ? ' ⭐' : '';
+        rowHtml += "<td><strong>".concat(attendedDaysCount, "</strong> / ").concat(workingDays.length, "</td>");
+        rowHtml += "<td><strong>".concat(totalScore, "</strong></td>");
+        rowHtml += "<td style=\"color:var(--primary-color); font-weight:bold;\">".concat(monthlyAverage, "</td>");
+        rowHtml += "<td class=\"tajweed-cell\"><strong>".concat(tajweedTotal, "</strong> / ").concat(tajweedMax).concat(tajweedStar, "</td>");
+        rowHtml += "<td><span class=\"badge ".concat(badgeAtt, "\">").concat(attPerc, "%</span></td>");
+        rowHtml += "<td><span class=\"badge ".concat(badgeOverall, "\">").concat(overallPerc, "%</span></td></tr>");
+        tbody.innerHTML += rowHtml;
+        chartLabels.push(student);
+        chartData.push(parseFloat(monthlyAverage));
+    });
+    renderBarChart('monthlyReportChart', function (c) { return monthlyReportChartInstance = c; }, function () { return monthlyReportChartInstance; }, chartLabels, chartData, 'متوسط الشهر (على جميع أيام العمل)', 'rgba(21, 101, 192, 0.65)');
+}
+var topStudentsTabBtn = document.getElementById('top-students-tab-btn');
+if (topStudentsTabBtn)
+    topStudentsTabBtn.classList.remove('hidden');
+function switchTopPeriod(period, event) {
+    document.querySelectorAll('#top-students-tab .top-period-btn').forEach(function (btn) { return btn.classList.remove('active'); });
+    if (event && event.currentTarget)
+        event.currentTarget.classList.add('active');
+    document.querySelectorAll('#top-students-tab .top-period-panel').forEach(function (panel) { return panel.classList.add('hidden'); });
+    var panel = document.getElementById("top-period-".concat(period));
+    if (panel)
+        panel.classList.remove('hidden');
+    renderTopStudents();
+}
+function getTopStudentsPeriod() {
+    var active = document.querySelector('#top-students-tab .top-period-btn.active');
+    if (!active)
+        return 'day';
+    if (active.textContent.includes('الأسبوع'))
+        return 'week';
+    if (active.textContent.includes('الشهر'))
+        return 'month';
+    return 'day';
+}
+function getISODateOnly(date) {
+    var y = date.getFullYear();
+    var m = String(date.getMonth() + 1).padStart(2, '0');
+    var d = String(date.getDate()).padStart(2, '0');
+    return "".concat(y, "-").concat(m, "-").concat(d);
+}
+function getTopPeriodDates() {
+    var _a, _b, _c;
+    var period = getTopStudentsPeriod();
+    var dayEl = document.getElementById('topStudentsDayDate');
+    var weekEl = document.getElementById('topStudentsWeekDate');
+    var monthEl = document.getElementById('topStudentsMonth');
+    var yearEl = document.getElementById('topStudentsYear');
+    if (period === 'day') {
+        var dateISO = (dayEl === null || dayEl === void 0 ? void 0 : dayEl.value) || getISODateOnly(new Date());
+        return { period: period, dates: [dateISO], title: "\u0623\u0648\u0627\u0626\u0644 \u064A\u0648\u0645 ".concat(dateISO) };
+    }
+    if (period === 'week') {
+        var selectedISO = (weekEl === null || weekEl === void 0 ? void 0 : weekEl.value) || getISODateOnly(new Date());
+        var selected = new Date(selectedISO + 'T00:00:00');
+        var day = selected.getDay(); // الأحد = 0
+        var start = new Date(selected);
+        start.setDate(selected.getDate() - day);
+        var dates_1 = [];
+        for (var i = 0; i < 7; i++) {
+            var d = new Date(start);
+            d.setDate(start.getDate() + i);
+            dates_1.push(getISODateOnly(d));
+        }
+        return {
+            period: period,
+            dates: dates_1,
+            title: "\u0623\u0648\u0627\u0626\u0644 \u0627\u0644\u0623\u0633\u0628\u0648\u0639 (".concat(dates_1[0], " \u0625\u0644\u0649 ").concat(dates_1[6], ")")
+        };
+    }
+    var month = Number((_a = monthEl === null || monthEl === void 0 ? void 0 : monthEl.value) !== null && _a !== void 0 ? _a : new Date().getMonth());
+    var year = Number((_b = yearEl === null || yearEl === void 0 ? void 0 : yearEl.value) !== null && _b !== void 0 ? _b : new Date().getFullYear());
+    var workingDays = getMonthWorkingDays(year, month) || [];
+    var dates = workingDays.map(function (w) { return w.dateISO; });
+    var monthName = ((_c = monthEl === null || monthEl === void 0 ? void 0 : monthEl.options[monthEl.selectedIndex]) === null || _c === void 0 ? void 0 : _c.text) || '';
+    return {
+        period: period,
+        dates: dates,
+        title: "\u0623\u0648\u0627\u0626\u0644 \u0634\u0647\u0631 ".concat(monthName, " ").concat(year)
+    };
+}
+function getStudentGradeColorClass(value, maxValue) {
+    var max = Number(maxValue);
+    var score = Number(value);
+    if (!Number.isFinite(score) || !Number.isFinite(max) || max <= 0)
+        return 'grade-red';
+    var percent = (score / max) * 100;
+    if (percent > 70)
+        return 'grade-green';
+    if (percent > 50)
+        return 'grade-yellow';
+    return 'grade-red';
+}
+function renderTopStudents() {
+    if (shouldDeferHeavyRender_(['top-students', 'topStudents'])) return;
+    var container = document.getElementById('topStudentsClasses');
+    var titleEl = document.getElementById('topStudentsPeriodTitle');
+    if (!container)
+        return;
+    var _a = getTopPeriodDates(), period = _a.period, dates = _a.dates, title = _a.title;
+    if (titleEl)
+        titleEl.textContent = title;
+    if (!dates.length) {
+        container.innerHTML = '<div class="card-view"><div class="top-student-empty">لا توجد أيام مسجلة في الفترة المحددة.</div></div>';
+        return;
+    }
+    var periodRecords = dailyRecords.filter(function (r) { return r.dateISO && dates.includes(r.dateISO); });
+    container.innerHTML = '';
+    GENERAL_CLASSES.forEach(function (className) {
+        var classStudents = studentsData.filter(function (s) { return s.className === className; });
+        var studentsRanked = classStudents.map(function (student) {
+            var records = periodRecords.filter(function (r) {
+                return r.className === className && r.studentName === student.name;
+            });
+            var totalScore = records.reduce(function (sum, r) { return sum + getDailyTotal(r); }, 0);
+            // المقارنة تكون على متوسط الدرجات في الفترة حتى لا يحصل طالب لديه
+            // أيام مسجلة أكثر على أفضلية غير عادلة.
+            var average = dates.length ? totalScore / dates.length : 0;
+            // التجويد يستخدم ككاسر تعادل فقط.
+            var tajweedTotal = records.reduce(function (sum, r) { return sum + Number(r.tajweed || 0); }, 0);
+            var tajweedAverage = dates.length ? tajweedTotal / dates.length : 0;
+            return {
+                name: student.name,
+                average: average,
+                tajweedAverage: tajweedAverage,
+                recordsCount: records.length
+            };
+        }).sort(function (a, b) {
+            var scoreDiff = b.average - a.average;
+            if (Math.abs(scoreDiff) > 0.000001)
+                return scoreDiff;
+            var tajweedDiff = b.tajweedAverage - a.tajweedAverage;
+            if (Math.abs(tajweedDiff) > 0.000001)
+                return tajweedDiff;
+            return a.name.localeCompare(b.name, 'ar');
+        });
+        var topThree = studentsRanked.slice(0, 3);
+        var rows = topThree.length ? topThree.map(function (student, index) {
+            var rankIcon = index === 0 ? '🥇' : index === 1 ? '🥈' : '🥉';
+            var tajweedPercent = ((student.tajweedAverage / 10) * 100).toFixed(1);
+            var tajweedMeta = isFifthClass(className) ? "" : "\n              — التجويد: ".concat(student.tajweedAverage.toFixed(1), " / 10 (").concat(tajweedPercent, "%)\n            ");
+            return "\n        <div class=\"top-student-row\">\n          <div class=\"top-student-rank\">".concat(rankIcon, "</div>\n          <div>\n            <div class=\"top-student-name\">").concat(student.name, "</div>\n            <div class=\"top-student-meta\">\n              \u0645\u062A\u0648\u0633\u0637 \u0627\u0644\u062F\u0631\u062C\u0627\u062A: ").concat(student.average.toFixed(1), " / ").concat(getDailyMax(className)).concat(tajweedMeta, "</div>\n          </div>\n          <div class=\"top-student-score\">").concat(student.average.toFixed(1), "</div>\n        </div>\n      ");
+        }).join('') : '<div class="top-student-empty">لا يوجد طلاب مسجلون في هذا الفصل.</div>';
+        container.innerHTML += "\n      <div class=\"top-student-card\">\n        <h4>\uD83D\uDCDA ".concat(escapeHtml(className), "</h4>\n        ").concat(rows, "\n      </div>\n    ");
+    });
+}
+function switchManagerClass(className, event) {
+    document.querySelectorAll('#manager-classes-tabs .tab-btn').forEach(function (btn) { return btn.classList.remove('manager-active'); });
+    event.target.classList.add('manager-active');
+    currentManagerClass = className;
+    document.getElementById('mgr-class-name').innerText = className;
+    renderManagerView();
+}
+function renderManagerView() {
+    if (shouldDeferHeavyRender_(['manager-view', 'managerView'])) return;
+    if (!document.getElementById('manager-tab').classList.contains('active'))
+        return;
+    var today = document.getElementById('recordDate').value;
+    document.getElementById('mgr-today-date').innerText = today;
+    var tDaily = document.querySelector('#mgrDailyTable tbody');
+    tDaily.innerHTML = '';
+    var dailyClassRecs = dailyRecords.filter(function (r) { return r.className === currentManagerClass && r.dateISO === today; })
+        .sort(function (a, b) { return a.studentName.localeCompare(b.studentName, 'ar'); });
+    if (dailyClassRecs.length === 0) {
+        tDaily.innerHTML = '<tr><td colspan="14">لا توجد درجات مسجلة لهذا الصف اليوم.</td></tr>';
+    }
+    else {
+        var mgrFifth = isFifthClass(currentManagerClass);
+        dailyClassRecs.forEach(function (r) {
+            var _a, _b, _c, _d, _e, _f, _g;
+            tDaily.innerHTML += "<tr>\n        <td>".concat(r.dateISO, "</td><td>").concat(escapeHtml(r.teacherName), "</td><td style=\"font-weight:bold;\">").concat(escapeHtml(r.studentName), "</td>\n        <td>").concat((_a = r.attendance) !== null && _a !== void 0 ? _a : 0, "</td><td>").concat((_b = r.behavior) !== null && _b !== void 0 ? _b : 0).concat(r.behaviorReasonsText ? " <span class=\"behavior-reason-icon\" title=\"\u0639\u0631\u0636 \u0633\u0628\u0628 \u0627\u0644\u062E\u0635\u0645\" onclick=\"showBehaviorReasons('".concat(String(r.behaviorReasonsText).replace(/'/g, "\\'"), "')\">\u2139\uFE0F</span>") : '', "</td><td class=\"fifth-hide-on-class\">").concat((_c = r.newLesson) !== null && _c !== void 0 ? _c : 0, "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#e67e22;\">").concat(escapeHtml(r.newTopicToday) || escapeHtml(r.newTopicText) || '-', "</td><td class=\"fifth-hide-on-class\">").concat(escapeHtml(r.newTopicRecited) || '-', "</td><td class=\"fifth-hide-on-class\">").concat((_d = r.oldRevision) !== null && _d !== void 0 ? _d : 0, "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#27ae60;\">").concat(escapeHtml(r.oldTopicToday) || escapeHtml(r.oldTopicText) || '-', "</td><td class=\"fifth-hide-on-class\">").concat(escapeHtml(r.oldTopicRecited) || '-', "</td><td>").concat((_e = r.recitation) !== null && _e !== void 0 ? _e : 0, "</td>\n        <td style=\"color:var(--primary-color);\">").concat(escapeHtml(r.recitationTopicToday) || escapeHtml(r.recitationTopic) || '-', "</td><td style=\"color:#7d3c98;\">").concat(escapeHtml(r.recitationTopicRecited) || '-', "</td><td class=\"fifth-hide-on-class\">").concat((_f = r.homework) !== null && _f !== void 0 ? _f : 0, "</td>\n        <td class=\"tajweed-cell fifth-hide-on-class\">").concat((_g = r.tajweed) !== null && _g !== void 0 ? _g : 0).concat(Number(r.tajweed || 0) >= 9 ? " \u2605" : "", "</td>\n        <td><strong style=\"color:var(--primary-dark);\">").concat(getDailyTotal(r), "</strong> / ").concat(getDailyRecordMax(r), "</td>\n      </tr>");
+        });
+    }
+    var tWeekly = document.querySelector('#mgrWeeklyTable tbody');
+    tWeekly.innerHTML = '';
+    var selWeek = document.getElementById('mgrWeekSelect').value;
+    var weekRecords = dailyRecords.filter(function (r) { return r.className === currentManagerClass && r.dateISO && getWeekKey(r.dateISO) === selWeek; });
+    var classStds = studentsData.filter(function (s) { return s.className === currentManagerClass; }).map(function (s) { return s.name; }).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+    if (classStds.length === 0) {
+        tWeekly.innerHTML = '<tr><td colspan="9">لا يوجد طلاب مسجلين في هذا الصف</td></tr>';
+    }
+    else {
+        classStds.forEach(function (student) {
+            var sRecs = weekRecords.filter(function (r) { return r.studentName === student; });
+            var wd = { "الأحد": "-", "الاثنين": "-", "الثلاثاء": "-", "الأربعاء": "-", "الخميس": "-" };
+            var stTotal = 0;
+            var attTotal = 0;
+            sRecs.forEach(function (r) {
+                if (wd[r.dayName] !== undefined) {
+                    var d = getDailyTotal(r);
+                    wd[r.dayName] = d;
+                    stTotal += d;
+                    attTotal += r.attendance;
+                }
+            });
+            var mgrDailyMax = getDailyMax(currentManagerClass);
+            var wAvg = (stTotal / 5).toFixed(1);
+            var attPerc = ((attTotal / 50) * 100).toFixed(1);
+            var badgeClass = parseFloat(attPerc) >= 75 ? 'badge-blue' : 'badge-yellow';
+            tWeekly.innerHTML += "<tr><td style=\"font-weight:bold;\">".concat(student, "</td><td>").concat(wd["الأحد"], "</td><td>").concat(wd["الاثنين"], "</td><td>").concat(wd["الثلاثاء"], "</td><td>").concat(wd["الأربعاء"], "</td><td>").concat(wd["الخميس"], "</td><td><strong>").concat(stTotal, "</strong> / ").concat(mgrDailyMax * 5, "</td><td><strong>").concat(wAvg, "</strong> / ").concat(mgrDailyMax, "</td><td><span class=\"badge ").concat(badgeClass, "\">").concat(attPerc, "%</span></td></tr>");
+        });
+    }
+    var tMonthlyHead = document.querySelector('#mgrMonthlyTable thead');
+    var tMonthly = document.querySelector('#mgrMonthlyTable tbody');
+    tMonthly.innerHTML = '';
+    var selMonth = document.getElementById('mgrMonthSelect').value;
+    var selYear = document.getElementById('mgrYearSelect').value;
+    var workingDays = getMonthWorkingDays(selYear, selMonth);
+    var headerHtml = '<tr><th style="min-width: 150px; position: sticky; right: 0; background: #f8f9fa; z-index: 2;">اسم الطالب/الطالبة</th>';
+    workingDays.forEach(function (wd) {
+        var parts = wd.dateISO.split('-');
+        headerHtml += "<th style=\"font-size:0.75em; padding:4px;\">".concat(wd.dayName, "<br>").concat(parts[2], "/").concat(parts[1], "</th>");
+    });
+    headerHtml += '<th>أيام الحضور</th><th>مجموع الشهر</th><th>متوسط الشهر</th><th>نسبة التقييم</th></tr>';
+    tMonthlyHead.innerHTML = headerHtml;
+    var mStds = studentsData.filter(function (s) { return s.className === currentManagerClass; }).map(function (s) { return s.name; }).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+    if (mStds.length === 0) {
+        tMonthly.innerHTML = "<tr><td colspan=\"".concat(workingDays.length + 5, "\">\u0644\u0627 \u064A\u0648\u062C\u062F \u0637\u0644\u0627\u0628 \u0641\u064A \u0647\u0630\u0627 \u0627\u0644\u0635\u0641</td></tr>");
+    }
+    else {
+        mStds.forEach(function (st) {
+            var rowHtml = "<tr><td style=\"font-weight:bold; position: sticky; right: 0; background: white; z-index: 1;\">".concat(st, "</td>");
+            var tot = 0;
+            var attCnt = 0;
+            var recCnt = 0;
+            workingDays.forEach(function (wd) {
+                var rec = dailyRecords.find(function (r) { return r.className === currentManagerClass && r.studentName === st && r.dateISO === wd.dateISO; });
+                if (rec) {
+                    recCnt++;
+                    var dScore = getDailyTotal(rec);
+                    tot += dScore;
+                    if (rec.attendance > 0)
+                        attCnt++;
+                    rowHtml += "<td>".concat(dScore, "</td>");
+                }
+                else {
+                    rowHtml += "<td style=\"color:#ccc;\">-</td>";
+                }
+            });
+            var maxPossible = recCnt * 60;
+            var mAvg = recCnt > 0 ? (tot / recCnt).toFixed(1) : 0;
+            var perc = maxPossible > 0 ? ((tot / maxPossible) * 100).toFixed(1) : 0;
+            rowHtml += "<td><strong>".concat(attCnt, "</strong> / ").concat(recCnt || workingDays.length, "</td>");
+            rowHtml += "<td><strong>".concat(tot, "</strong></td>");
+            rowHtml += "<td style=\"color:var(--primary-color); font-weight:bold;\">".concat(mAvg, "</td>");
+            rowHtml += "<td><span class=\"badge ".concat(parseFloat(perc) >= 75 ? 'badge-green' : 'badge-yellow', "\">").concat(perc, "%</span></td></tr>");
+            tMonthly.innerHTML += rowHtml;
+        });
+    }
+}
+function addBulkStudents() {
+    return __awaiter(this, void 0, void 0, function () {
+        var rawText, className, namesList, added, failed, namesList_1, namesList_1_1, name, usedCodes, st, e_29, e_30_1;
+        var e_30, _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    if (currentTeacher.username !== 'admin')
+                        return [2 /*return*/];
+                    rawText = document.getElementById('bulkStudentNames').value;
+                    className = document.getElementById('newStudentClass').value;
+                    namesList = rawText.split('\n').map(function (n) { return n.trim(); }).filter(function (n) { return n.length > 0; });
+                    if (!namesList.length)
+                        return [2 /*return*/, showMessage('app-msg', 'يرجى كتابة أو لصق أسماء الطلاب أولاً', 'error')];
+                    added = [];
+                    failed = [];
+                    _b.label = 1;
+                case 1:
+                    _b.trys.push([1, 8, 9, 10]);
+                    namesList_1 = __values(namesList), namesList_1_1 = namesList_1.next();
+                    _b.label = 2;
+                case 2:
+                    if (!!namesList_1_1.done) return [3 /*break*/, 7];
+                    name = namesList_1_1.value;
+                    usedCodes = new Set(studentsData.map(function (s) { return String(s.loginCode || '').trim().toUpperCase(); }).filter(Boolean));
+                    st = { id: 's_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6), name: name, className: className, loginCode: generateStudentLoginCode(usedCodes), updatedAt: new Date().toISOString() };
+                    _b.label = 3;
+                case 3:
+                    _b.trys.push([3, 5, , 6]);
+                    if (!localIsAvailable()) {
+                        added.push(st);
+                        return [3 /*break*/, 6];
+                    }
+                    return [4 /*yield*/, window.MajdLocalDataAPI.writeRecord('students', st.id, st, { merge: true })];
+                case 4:
+                    _b.sent();
+                    added.push(st);
+                    return [3 /*break*/, 6];
+                case 5:
+                    e_29 = _b.sent();
+                    console.error('student local save:', e_29);
+                    failed.push({ name: name, error: e_29 });
+                    return [3 /*break*/, 6];
+                case 6:
+                    namesList_1_1 = namesList_1.next();
+                    return [3 /*break*/, 2];
+                case 7: return [3 /*break*/, 10];
+                case 8:
+                    e_30_1 = _b.sent();
+                    e_30 = { error: e_30_1 };
+                    return [3 /*break*/, 10];
+                case 9:
+                    try {
+                        if (namesList_1_1 && !namesList_1_1.done && (_a = namesList_1.return)) _a.call(namesList_1);
+                    }
+                    finally { if (e_30) throw e_30.error; }
+                    return [7 /*endfinally*/];
+                case 10:
+                    if (added.length)
+                        studentsData = __spreadArray(__spreadArray([], __read(studentsData), false), __read(added), false);
+                    try {
+                        memoryStorage.setItem('studentsData', JSON.stringify(studentsData));
+                    }
+                    catch (_) { }
+                    renderStudentsTable();
+                    updateStudentListDropdown();
+                    renderClassCards();
+                    renderManagerView();
+                    renderAttendanceTable();
+                    renderClassStatusTable();
+                    document.getElementById('bulkStudentNames').value = '';
+                    if (failed.length)
+                        return [2 /*return*/, showMessage('app-msg', "\u062A\u0645 \u0631\u0641\u0639 ".concat(added.length, " \u0637\u0627\u0644\u0628 \u0644\u0644\u0633\u062D\u0627\u0628\u0629\u060C \u0648\u0641\u0634\u0644 ").concat(failed.length, ". \u0644\u0645 \u064A\u062A\u0645 \u0627\u062D\u062A\u0633\u0627\u0628 \u0627\u0644\u0641\u0627\u0634\u0644."), added.length ? 'info' : 'error')];
+                    showMessage('app-msg', "\u062A\u0645 \u062A\u0633\u062C\u064A\u0644 \u0648\u0631\u0641\u0639 ".concat(added.length, " \u0637\u0627\u0644\u0628\u060C \u0643\u0644 \u0637\u0627\u0644\u0628 \u0641\u064A \u0645\u0633\u062A\u0646\u062F \u0645\u0633\u062A\u0642\u0644 \u0639\u0644\u0649 localdata \u2705"), 'success');
+                    return [2 /*return*/];
+            }
+        });
+    });
+}
+function renderClassCards() {
+    var container = document.getElementById('class-cards-container');
+    if (!container)
+        return;
+    container.innerHTML = '';
+    GENERAL_CLASSES.forEach(function (cName) {
+        var classTeachers = teachersData.filter(function (t) { return t.assignedClass === cName || t.assignedClass === 'الكل'; });
+        var primaryTeachers = classTeachers.filter(function (t) { return t.center === 'رئيسي' || t.assignedClass === 'الكل'; }).map(function (t) { return t.username; });
+        var assistantTeachers = classTeachers.filter(function (t) { return t.center === 'مساعد'; }).map(function (t) { return t.username; });
+        var classStudents = studentsData.filter(function (s) { return s.className === cName; })
+            .sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+        var studentsHtml = '';
+        if (classStudents.length === 0) {
+            studentsHtml = '<p style="color:#888; font-size:0.85em; margin: 5px 0;">لا يوجد طلاب مسجلين في هذا الفصل</p>';
+        }
+        else {
+            studentsHtml = '<div style="max-height: 180px; overflow-y: auto; padding-left:5px;">';
+            classStudents.forEach(function (s) {
+                studentsHtml += "<div class=\"student-item-row\"> <span>\uD83D\uDC64 ".concat(s.name, "</span> <div> <button type=\"button\" class=\"action-btn btn-edit\" style=\"padding:2px 6px; font-size:0.75em; min-width:auto;\" onclick=\"editStudent('").concat(s.id, "')\">\u062A\u0639\u062F\u064A\u0644</button> <button type=\"button\" class=\"action-btn btn-danger\" style=\"padding:2px 6px; font-size:0.75em; min-width:auto;\" onclick=\"deleteStudent('").concat(s.id, "')\">\u062D\u0630\u0641</button> </div> </div>");
+            });
+            studentsHtml += '</div>';
+        }
+        container.innerHTML += "\n      <div class=\"class-box\">\n        <h4>\uD83C\uDFEB ".concat(escapeHtml(cName), " <span style=\"font-size:0.8em; color:var(--accent-gold-dark);\">(").concat(classStudents.length, " \u0637\u0627\u0644\u0628)</span></h4>\n        <div class=\"teachers-tag-list\">\n          <div><strong>\u0627\u0644\u0645\u0639\u0644\u0645 \u0627\u0644\u0631\u0626\u064A\u0633\u064A:</strong> ").concat(primaryTeachers.length > 0 ? primaryTeachers.join('، ') : 'غير محدد', "</div>\n          <div><strong>\u0627\u0644\u0645\u0639\u0644\u0645 \u0627\u0644\u0645\u0633\u0627\u0639\u062F:</strong> ").concat(assistantTeachers.length > 0 ? assistantTeachers.join('، ') : 'غير محدد', "</div>\n        </div>\n        <hr style=\"border:0; border-top:1px dashed #eee; margin:8px 0;\">\n        ").concat(studentsHtml, "\n      </div>\n    ");
+    });
+}
+function editStudent(id) {
+    return __awaiter(this, void 0, void 0, function () {
+        var student, result, updatedStudent, idx, localUpdated, e_31;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    if (currentTeacher.username !== 'admin')
+                        return [2 /*return*/];
+                    student = studentsData.find(function (s) { return s.id.toString() === id.toString(); });
+                    if (!student)
+                        return [2 /*return*/];
+                    if (!ALL_CLASSES.includes(teacherClassNormalize_(student.className)))
+                        return [2 /*return*/, showSiteError('هذا السجل محفوظ من فصل لم يعد مدعوماً؛ لم يتم تغييره.')];
+                    return [4 /*yield*/, openStudentEditModal(student)];
+                case 1:
+                    result = _a.sent();
+                    if (!result)
+                        return [2 /*return*/];
+                    updatedStudent = __assign(__assign({}, student), { name: result.name, className: result.className });
+                    _a.label = 2;
+                case 2:
+                    _a.trys.push([2, 5, , 6]);
+                    idx = studentsData.findIndex(function (s) { return s.id.toString() === id.toString(); });
+                    localUpdated = __assign(__assign({}, updatedStudent), { updatedAt: new Date().toISOString() });
+                    if (idx > -1)
+                        studentsData[idx] = localUpdated;
+                    memoryStorage.setItem('studentsData', JSON.stringify(studentsData));
+                    renderStudentsTable();
+                    updateStudentListDropdown();
+                    renderClassCards();
+                    renderManagerView();
+                    renderAttendanceTable();
+                    renderClassStatusTable();
+                    if (!localIsAvailable()) return [3 /*break*/, 4];
+                    return [4 /*yield*/, window.MajdLocalDataAPI.collection("students").doc(id.toString()).set(localUpdated, { merge: true })];
+                case 3:
+                    _a.sent();
+                    _a.label = 4;
+                case 4:
+                    showMessage('app-msg', 'تم تعديل بيانات الطالب بنجاح', 'success');
+                    return [3 /*break*/, 6];
+                case 5:
+                    e_31 = _a.sent();
+                    showSiteError('تعذر حفظ تعديل الطالب.');
+                    console.error(e_31);
+                    return [3 /*break*/, 6];
+                case 6: return [2 /*return*/];
+            }
+        });
+    });
+}
+function editTeacher(id) {
+    return __awaiter(this, void 0, void 0, function () {
+        var teacher, result, duplicate, updatedTeacher, idx, localUpdated, e_32;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    if (currentTeacher.username !== 'admin')
+                        return [2 /*return*/];
+                    teacher = teachersData.find(function (t) { return t.id.toString() === id.toString(); });
+                    if (!teacher)
+                        return [2 /*return*/];
+                    if (teacherHasUnsupportedClass_(teacher))
+                        return [2 /*return*/, showSiteError('هذا حساب محفوظ مرتبط بفصل متوقف؛ لم يتم تعديله.')];
+                    return [4 /*yield*/, openTeacherEditModal(teacher)];
+                case 1:
+                    result = _a.sent();
+                    if (!result)
+                        return [2 /*return*/];
+                    duplicate = teachersData.some(function (t) {
+                        return t.id.toString() !== id.toString() && t.username === result.username;
+                    });
+                    if (duplicate)
+                        return [2 /*return*/, showSiteError('اسم المستخدم موجود بالفعل لمعلم آخر.')];
+                    updatedTeacher = __assign(__assign({}, teacher), { username: result.username, password: result.password, assignedClass: result.assignedClass, center: result.center });
+                    _a.label = 2;
+                case 2:
+                    _a.trys.push([2, 5, , 6]);
+                    idx = teachersData.findIndex(function (t) { return t.id.toString() === id.toString(); });
+                    localUpdated = __assign(__assign({}, updatedTeacher), { updatedAt: new Date().toISOString() });
+                    if (!localIsAvailable() || !window.MajdLocalDataAPI || typeof window.MajdLocalDataAPI.writeRecord !== 'function' || (typeof window.MajdLocalDataAPI.isAvailable === 'function' && !window.MajdLocalDataAPI.isAvailable()))
+                        throw new Error('اتصال السحابة غير متاح. أعد تسجيل الدخول وحاول مرة أخرى.');
+                    return [4 /*yield*/, window.MajdLocalDataAPI.writeRecord('teachers', id.toString(), localUpdated, { merge: true })];
+                case 3:
+                    _a.sent();
+                    if (idx > -1)
+                        teachersData[idx] = localUpdated;
+                    memoryStorage.setItem('teachersData', JSON.stringify(teachersData));
+                    renderTeachersTable();
+                    renderClassCards();
+                    _a.label = 4;
+                case 4:
+                    showMessage('app-msg', 'تم تعديل بيانات المعلم بنجاح', 'success');
+                    return [3 /*break*/, 6];
+                case 5:
+                    e_32 = _a.sent();
+                    showSiteError('تعذر حفظ تعديل المعلم.');
+                    console.error(e_32);
+                    return [3 /*break*/, 6];
+                case 6: return [2 /*return*/];
+            }
+        });
+    });
+}
+function deleteStudent(id) {
+    return __awaiter(this, void 0, void 0, function () {
+        var student, ok, e_33;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    if (currentTeacher.username !== 'admin')
+                        return [2 /*return*/];
+                    student = studentsData.find(function (s) { return s.id.toString() === id.toString(); });
+                    if (!student)
+                        return [2 /*return*/];
+                    if (!ALL_CLASSES.includes(teacherClassNormalize_(student.className)))
+                        return [2 /*return*/, showSiteError('هذا السجل محفوظ من فصل لم يعد مدعوماً؛ لم يتم حذفه.')];
+                    return [4 /*yield*/, siteConfirm('🗑️ حذف الطالب', "\u0633\u064A\u062A\u0645 \u062D\u0630\u0641 \u0627\u0644\u0637\u0627\u0644\u0628 <strong>".concat(student.name, "</strong> \u0645\u0646 \u0635\u0641 <strong>").concat(student.className, "</strong>.<br>\u0644\u0646 \u064A\u062A\u0645 \u062D\u0630\u0641 \u062F\u0631\u062C\u0627\u062A\u0647 \u0627\u0644\u0633\u0627\u0628\u0642\u0629 \u062A\u0644\u0642\u0627\u0626\u064A\u0627\u064B."), 'حذف الطالب', true)];
+                case 1:
+                    ok = _a.sent();
+                    if (!ok)
+                        return [2 /*return*/];
+                    _a.label = 2;
+                case 2:
+                    _a.trys.push([2, 6, , 7]);
+                    if (!localIsAvailable()) return [3 /*break*/, 4];
+                    return [4 /*yield*/, window.MajdLocalDataAPI.deleteRecord('students', id)];
+                case 3:
+                    _a.sent();
+                    studentsData = studentsData.filter(function (s) { return s.id.toString() !== id.toString(); });
+                    memoryStorage.setItem('studentsData', JSON.stringify(studentsData));
+                    renderStudentsTable();
+                    updateStudentListDropdown();
+                    renderClassCards();
+                    renderManagerView();
+                    renderAttendanceTable();
+                    renderClassStatusTable();
+                    return [3 /*break*/, 5];
+                case 4:
+                    studentsData = studentsData.filter(function (s) { return s.id.toString() !== id.toString(); });
+                    memoryStorage.setItem('studentsData', JSON.stringify(studentsData));
+                    renderStudentsTable();
+                    updateStudentListDropdown();
+                    renderClassCards();
+                    renderManagerView();
+                    renderAttendanceTable();
+                    renderClassStatusTable();
+                    _a.label = 5;
+                case 5:
+                    showMessage('app-msg', 'تم حذف الطالب بنجاح', 'success');
+                    return [3 /*break*/, 7];
+                case 6:
+                    e_33 = _a.sent();
+                    showSiteError('تعذر حذف الطالب.');
+                    console.error(e_33);
+                    return [3 /*break*/, 7];
+                case 7: return [2 /*return*/];
+            }
+        });
+    });
+}
+function renderStudentsTable() {
+    var tbody = document.querySelector('#studentsTable tbody');
+    if (!tbody)
+        return;
+    tbody.innerHTML = '';
+    var visibleStudents = (studentsData || []).filter(function (student) { return student && ALL_CLASSES.includes(teacherClassNormalize_(student.className)); });
+    var sortedStudents = __spreadArray([], __read(visibleStudents), false).sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+    sortedStudents.forEach(function (s) {
+        tbody.innerHTML += "<tr> <td style=\"font-weight:bold;\">".concat(escapeHtml(s.name), "</td> <td>").concat(escapeHtml(s.className), "</td> <td> <button type=\"button\" class=\"action-btn btn-edit\" style=\"padding:3px 8px; min-width:auto;\" onclick=\"editStudent('").concat(s.id, "')\">\u062A\u0639\u062F\u064A\u0644</button> <button type=\"button\" class=\"action-btn btn-danger\" style=\"padding:3px 8px; min-width:auto;\" onclick=\"deleteStudent('").concat(s.id, "')\">\u062D\u0630\u0641</button> </td> </tr>");
+    });
+    renderStudentCodesTable();
+}
+var studentCodesClassFilter = 'الكل';
+function renderStudentCodesClassFilter() {
+    var wrap = document.getElementById('studentCodesClassFilter');
+    if (!wrap)
+        return;
+    var classesInUse = ALL_CLASSES.filter(function (c) { return studentsData.some(function (s) { return s.className === c; }); });
+    var options = __spreadArray(['الكل'], __read(classesInUse), false);
+    wrap.innerHTML = options.map(function (c) {
+        var active = c === studentCodesClassFilter;
+        return "<button type=\"button\" class=\"action-btn ".concat(active ? 'btn-save' : 'btn-edit', "\" style=\"padding:5px 12px; min-width:auto; font-size:.85em;\" onclick=\"filterStudentCodesByClass('").concat(c.replace(/'/g, "\\'"), "')\">").concat(c, "</button>");
+    }).join('');
+}
+function filterStudentCodesByClass(className) {
+    studentCodesClassFilter = className;
+    renderStudentCodesTable();
+}
+function renderStudentCodesTable() {
+    var tbody = document.querySelector('#studentCodesTable tbody');
+    if (!tbody)
+        return;
+    renderStudentCodesClassFilter();
+    tbody.innerHTML = '';
+    var visibleStudents = (studentsData || []).filter(function (s) { return s && ALL_CLASSES.includes(teacherClassNormalize_(s.className)); });
+    var filtered = studentCodesClassFilter === 'الكل'
+        ? visibleStudents
+        : visibleStudents.filter(function (s) { return teacherClassNormalize_(s.className) === studentCodesClassFilter; });
+    var sortedStudents = __spreadArray([], __read(filtered), false).sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+    if (!sortedStudents.length) {
+        tbody.innerHTML = '<tr><td colspan="3">لا يوجد طلاب مسجلون في هذا الصف حالياً</td></tr>';
+        return;
+    }
+    sortedStudents.forEach(function (s) {
+        tbody.innerHTML += "<tr>\n      <td style=\"font-weight:bold;\">".concat(escapeHtml(s.name), "</td>\n      <td>").concat(escapeHtml(s.className), "</td>\n      <td><span class=\"badge badge-blue\" style=\"font-size:.95em;letter-spacing:2px;\">").concat(s.loginCode || '—', "</span></td>\n    </tr>");
+    });
+}
+function generateMissingStudentCodes() {
+    return __awaiter(this, void 0, void 0, function () {
+        var scopeClass, pool, monthKey, missing, scopeLabel, missing_1, missing_1_1, student, e_34_1, scopeLabel, e_35;
+        var e_34, _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    if (!currentTeacher || currentTeacher.username !== 'admin')
+                        return [2 /*return*/];
+                    scopeClass = studentCodesClassFilter;
+                    var supportedStudents = (studentsData || []).filter(function (s) { return s && ALL_CLASSES.includes(teacherClassNormalize_(s.className)); });
+                    pool = scopeClass === 'الكل' ? supportedStudents : supportedStudents.filter(function (s) { return teacherClassNormalize_(s.className) === scopeClass; });
+                    if (!pool.length) {
+                        return [2 /*return*/, showMessage('student-codes-msg', 'لا يوجد طلاب في هذا الصف', 'error')];
+                    }
+                    monthKey = getCurrentLoginCodeMonth();
+                    missing = pool.filter(function (s) { return !s.loginCode; });
+                    if (!missing.length) {
+                        return [2 /*return*/, persistStudentLoginCodes(pool).then(function () {
+                                renderStudentCodesTable();
+                                scopeLabel = scopeClass === 'الكل' ? '' : " (صف ".concat(scopeClass, ")");
+                                showMessage('student-codes-msg', "تم رفع أكواد الطلاب الحالية إلى السحابة بنجاح".concat(scopeLabel), 'success');
+                            }).catch(function (error) {
+                                console.error('[student-codes] cloud upload failed', error);
+                                showMessage('student-codes-msg', 'تعذر رفع الأكواد إلى السحابة. تحقق من الاتصال ثم أعد المحاولة.', 'error');
+                            })];
+                    }
+                    _b.label = 1;
+                case 1:
+                    _b.trys.push([1, 10, , 11]);
+                    _b.label = 2;
+                case 2:
+                    _b.trys.push([2, 7, 8, 9]);
+                    missing_1 = __values(missing), missing_1_1 = missing_1.next();
+                    _b.label = 3;
+                case 3:
+                    if (!!missing_1_1.done) return [3 /*break*/, 6];
+                    student = missing_1_1.value;
+                    student.loginCode = deterministicStudentLoginCode(student, monthKey);
+                    student.loginCodeMonth = monthKey;
+                    if (!localIsAvailable()) return [3 /*break*/, 5];
+                    return [4 /*yield*/, window.MajdLocalDataAPI.collection("students").doc(student.id.toString()).set(student, { merge: true })];
+                case 4:
+                    _b.sent();
+                    _b.label = 5;
+                case 5:
+                    missing_1_1 = missing_1.next();
+                    return [3 /*break*/, 3];
+                case 6: return [3 /*break*/, 9];
+                case 7:
+                    e_34_1 = _b.sent();
+                    e_34 = { error: e_34_1 };
+                    return [3 /*break*/, 9];
+                case 8:
+                    try {
+                        if (missing_1_1 && !missing_1_1.done && (_a = missing_1.return)) _a.call(missing_1);
+                    }
+                    finally { if (e_34) throw e_34.error; }
+                    return [7 /*endfinally*/];
+                case 9:
+                    memoryStorage.setItem('studentsData', JSON.stringify(studentsData));
+                    renderStudentCodesTable();
+                    scopeLabel = scopeClass === 'الكل' ? '' : " (\u0635\u0641 ".concat(scopeClass, ")");
+                    showMessage('student-codes-msg', "\u062A\u0645 \u062A\u0648\u0644\u064A\u062F ".concat(missing.length, " \u0643\u0648\u062F \u062A\u0633\u062C\u064A\u0644 \u0639\u0634\u0648\u0627\u0626\u064A \u0648\u0631\u0641\u0639\u0647 \u0639\u0644\u0649 \u0627\u0644\u0633\u062D\u0627\u0628\u0629 \u0628\u0646\u062C\u0627\u062D \u2705").concat(scopeLabel), 'success');
+                    return [3 /*break*/, 11];
+                case 10:
+                    e_35 = _b.sent();
+                    console.error(e_35);
+                    showMessage('student-codes-msg', 'تعذر حفظ الأكواد على التخزين المحلي', 'error');
+                    return [3 /*break*/, 11];
+                case 11: return [2 /*return*/];
+            }
+        });
+    });
+}
+function exportStudentLoginCodes() {
+    var supportedStudents = (studentsData || []).filter(function (s) { return s && ALL_CLASSES.includes(teacherClassNormalize_(s.className)); });
+    if (!supportedStudents.length)
+        return showMessage('student-codes-msg', 'لا يوجد طلاب لتصدير الأكواد', 'error');
+    var rows = __spreadArray([], __read(supportedStudents), false).sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); })
+        .map(function (s) { return ({ 'اسم الطالب/الطالبة': s.name, 'الصف': s.className, 'كود تسجيل الدخول': s.loginCode || '' }); });
+    var ws = XLSX.utils.json_to_sheet(rows);
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'أكواد تسجيل الدخول');
+    XLSX.writeFile(wb, "\u0623\u0643\u0648\u0627\u062F_\u062A\u0633\u062C\u064A\u0644_\u0627\u0644\u0637\u0644\u0627\u0628_".concat(new Date().toISOString().slice(0, 10), ".xlsx"));
+}
+function addTeacher() {
+    return __awaiter(this, void 0, void 0, function () {
+        var u, p, c, cn, newTeacher, saveResult;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    if (currentTeacher.username !== 'admin')
+                        return [2 /*return*/];
+                    u = document.getElementById('newTeacherUser').value.trim();
+                    p = document.getElementById('newTeacherPass').value.trim();
+                    c = document.getElementById('newTeacherClass').value;
+                    cn = document.getElementById('newTeacherCenter').value;
+                    if (!u || !p)
+                        return [2 /*return*/, showMessage('app-msg', 'يرجى إدخال البيانات كاملة', 'error')];
+                    if (p.length < 1)
+                        return [2 /*return*/, showMessage('app-msg', 'يرجى إدخال كلمة المرور.', 'error')];
+                    if (teachersData.some(function (t) { return String(t.username || '').trim().toLocaleLowerCase() === u.toLocaleLowerCase(); }))
+                        return [2 /*return*/, showMessage('app-msg', 'اسم المستخدم موجود مسبقاً', 'error')];
+                    newTeacher = { id: Date.now().toString(), username: u, password: p, assignedClass: c, center: cn, updatedAt: new Date().toISOString() };
+                    if (!localIsAvailable() || !window.MajdLocalDataAPI || typeof window.MajdLocalDataAPI.writeRecord !== 'function' || (typeof window.MajdLocalDataAPI.isAvailable === 'function' && !window.MajdLocalDataAPI.isAvailable()))
+                        return [2 /*return*/, showMessage('app-msg', 'اتصال السحابة غير متاح. أعد تسجيل الدخول وحاول مرة أخرى.', 'error')];
+                    return [4 /*yield*/, window.MajdLocalDataAPI.writeRecord('teachers', newTeacher.id, newTeacher, { merge: true }).catch(function (e) { console.error('teacher cloud save error:', e); return { __error: e }; })];
+                case 1:
+                    saveResult = _a.sent();
+                    if (saveResult && saveResult.__error) {
+                        if (saveResult.__error.message === 'PASSWORD_TOO_SHORT')
+                            return [2 /*return*/, showMessage('app-msg', 'Supabase رفض كلمة المرور المدخلة.', 'error')];
+                        if (saveResult.__error.message === 'UNAUTHORIZED' || saveResult.__error.message === 'AUTH_EXPIRED')
+                            return [2 /*return*/, showMessage('app-msg', 'انتهت جلسة Supabase. سجّل الخروج ثم ادخل بحساب المدير مرة أخرى.', 'error')];
+                        if (saveResult.__error.message === 'ACCOUNT_SAVE_FAILED')
+                            return [2 /*return*/, showMessage('app-msg', 'Supabase رفض إنشاء الحساب. تحقق من عدم تكرار اسم المستخدم.', 'error')];
+                        return [2 /*return*/, showMessage('app-msg', 'تعذر الحفظ في Supabase: ' + (saveResult.__error.message || 'خطأ غير معروف'), 'error')];
+                    }
+                    if (!saveResult)
+                        return [2 /*return*/, showMessage('app-msg', 'تعذر رفع المعلم إلى السحابة. أعد تسجيل الدخول وحاول مرة أخرى.', 'error')];
+                    teachersData.push(newTeacher);
+                    memoryStorage.setItem('teachersData', JSON.stringify(teachersData));
+                    renderTeachersTable();
+                    renderClassCards();
+                    _a.label = 2;
+                case 2:
+                    showMessage('app-msg', 'تم إضافة المعلم/المعلمة بنجاح', 'success');
+                    document.getElementById('newTeacherUser').value = '';
+                    document.getElementById('newTeacherPass').value = '';
+                    return [2 /*return*/];
+            }
+        });
+    });
+}
+function renderTeachersTable() {
+    var tbody = document.querySelector('#teachersTable tbody');
+    if (!tbody)
+        return;
+    tbody.innerHTML = '';
+    teachersData.forEach(function (t) {
+        var archived = teacherHasUnsupportedClass_(t);
+        var actions;
+        if (t.username === 'admin') {
+            actions = '<span style="color:gray;">مدير النظام الرئيسي</span>';
+        }
+        else if (archived) {
+            actions = '<span title="بيانات محفوظة دون دعم لهذا الفصل" style="color:gray;">سجل محفوظ</span>';
+        }
+        else {
+            actions = '<button type="button" class="action-btn btn-edit" style="padding:3px 8px; min-width:auto;" onclick="editTeacher(\'' + t.id + '\')">تعديل</button> <button type="button" class="action-btn btn-danger" style="padding:3px 8px; min-width:auto;" onclick="deleteTeacher(\'' + t.id + '\')">حذف</button>';
+        }
+        var classLabel = archived ? 'سجل محفوظ غير مدعوم' : String(t.assignedClass || '');
+        tbody.innerHTML += '<tr><td style="font-weight:bold;">' + escapeHtml(t.username) + '</td><td>' + t.password + '</td><td>' + classLabel + '</td><td>' + t.center + '</td><td>' + actions + '</td></tr>';
+    });
+}
+function deleteTeacher(id) {
+    return __awaiter(this, void 0, void 0, function () {
+        var teacherToDelete, ok, e_36;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    if (currentTeacher.username !== 'admin')
+                        return [2 /*return*/];
+                    teacherToDelete = teachersData.find(function (t) { return t.id.toString() === id.toString(); });
+                    if (!teacherToDelete)
+                        return [2 /*return*/];
+                    if (teacherHasUnsupportedClass_(teacherToDelete))
+                        return [2 /*return*/, showSiteError('هذا حساب محفوظ مرتبط بفصل متوقف؛ لم يتم حذفه.')];
+                    if (teacherToDelete.username === 'admin') {
+                        return [2 /*return*/, showMessage('app-msg', 'لا يمكن حذف حساب المدير الرئيسي', 'error')];
+                    }
+                    return [4 /*yield*/, siteConfirm('🗑️ حذف المعلم / المعلمة', "\u0633\u064A\u062A\u0645 \u062D\u0630\u0641 \u062D\u0633\u0627\u0628 <strong>".concat(teacherToDelete.username, "</strong> \u0646\u0647\u0627\u0626\u064A\u0627\u064B \u0645\u0646 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0645\u0639\u0644\u0645\u064A\u0646."), 'حذف الحساب', true)];
+                case 1:
+                    ok = _a.sent();
+                    if (!ok)
+                        return [2 /*return*/];
+                    _a.label = 2;
+                case 2:
+                    _a.trys.push([2, 6, , 7]);
+                    if (!localIsAvailable()) return [3 /*break*/, 4];
+                    return [4 /*yield*/, window.MajdLocalDataAPI.deleteRecord('teachers', id)];
+                case 3:
+                    _a.sent();
+                    teachersData = teachersData.filter(function (t) { return t.id.toString() !== id.toString(); });
+                    memoryStorage.setItem('teachersData', JSON.stringify(teachersData));
+                    renderTeachersTable();
+                    renderClassCards();
+                    return [3 /*break*/, 5];
+                case 4:
+                    teachersData = teachersData.filter(function (t) { return t.id.toString() !== id.toString(); });
+                    memoryStorage.setItem('teachersData', JSON.stringify(teachersData));
+                    renderTeachersTable();
+                    renderClassCards();
+                    _a.label = 5;
+                case 5:
+                    showMessage('app-msg', 'تم حذف المعلم بنجاح', 'success');
+                    return [3 /*break*/, 7];
+                case 6:
+                    e_36 = _a.sent();
+                    showSiteError('تعذر حذف المعلم.');
+                    console.error(e_36);
+                    return [3 /*break*/, 7];
+                case 7: return [2 /*return*/];
+            }
+        });
+    });
+}
+/* ================= الملاحظات ================= */
+function getAllowedClassesForCurrentUser() {
+    return GENERAL_CLASSES;
+}
+function populateNotesClasses() {
+    var sel = document.getElementById('notesClassSelect');
+    if (!sel)
+        return;
+    var allowed = getAllowedClassesForCurrentUser();
+    var current = sel.value;
+    sel.innerHTML = allowed.map(function (c) { return "<option value=\"".concat(c, "\">").concat(c, "</option>"); }).join('');
+    if (allowed.includes(current))
+        sel.value = current;
+    updateNotesStudentList();
+}
+function updateNotesStudentList() {
+    var classSel = document.getElementById('notesClassSelect');
+    var studentSel = document.getElementById('notesStudentSelect');
+    if (!classSel || !studentSel)
+        return;
+    var className = classSel.value;
+    var current = studentSel.value;
+    var students = studentsData.filter(function (s) { return s.className === className; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+    studentSel.innerHTML = students.length
+        ? students.map(function (st) { return "<option value=\"".concat(escapeHtml(st.name), "\">").concat(escapeHtml(st.name), "</option>"); }).join('')
+        : '<option value="">لا توجد أسماء مسجلة في هذا الصف</option>';
+    if (students.some(function (st) { return st.name === current; }))
+        studentSel.value = current;
+}
+function canAccessNote(note) {
+    return !!currentTeacher && ALL_CLASSES.includes(note.className);
+}
+function saveNote() {
+    return __awaiter(this, void 0, void 0, function () {
+        var className, studentName, dateISO, text, note, e_37;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    className = document.getElementById('notesClassSelect').value;
+                    studentName = document.getElementById('notesStudentSelect').value;
+                    dateISO = document.getElementById('noteDate').value;
+                    text = document.getElementById('noteText').value.trim();
+                    if (!className || !studentName || !dateISO || !text)
+                        return [2 /*return*/, showMessage('app-msg', 'يرجى اختيار الصف والطالب والتاريخ وكتابة الملاحظة.', 'error')];
+                    note = {
+                        id: "note_".concat(Date.now(), "_").concat(Math.random().toString(36).slice(2, 8)),
+                        className: className,
+                        studentName: studentName,
+                        dateISO: dateISO,
+                        text: text,
+                        teacherName: currentTeacher.username,
+                        createdAt: new Date().toISOString()
+                    };
+                    _a.label = 1;
+                case 1:
+                    _a.trys.push([1, 5, , 6]);
+                    if (!localIsAvailable()) return [3 /*break*/, 3];
+                    return [4 /*yield*/, window.MajdLocalDataAPI.writeRecord('notes', note.id, note, { merge: true })];
+                case 2:
+                    _a.sent();
+                    return [3 /*break*/, 4];
+                case 3: return [3 /*break*/, 6];
+                case 4: return [3 /*break*/, 6];
+                case 5:
+                    e_37 = _a.sent();
+                    console.error('localdata note save error:', e_37);
+                    return [2 /*return*/, showMessage('app-msg', 'تعذر حفظ الملاحظة على localdata. لم يتم اعتماد الحفظ.', 'error')];
+                case 6:
+                    notesData.push(note);
+                    try {
+                        memoryStorage.setItem('notesData', JSON.stringify(notesData));
+                    }
+                    catch (_) { }
+                    renderNotesTable();
+                    document.getElementById('noteText').value = '';
+                    showMessage('app-msg', 'تم حفظ الملاحظة على localdata بنجاح ✨', 'success');
+                    return [2 /*return*/];
+            }
+        });
+    });
+}
+function deleteNote(id) {
+    return __awaiter(this, void 0, void 0, function () {
+        var note, ok;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    note = notesData.find(function (n) { return String(n.id) === String(id); });
+                    if (!note || !canAccessNote(note))
+                        return [2 /*return*/, showMessage('app-msg', 'ليس لديك صلاحية حذف هذه الملاحظة.', 'error')];
+                    return [4 /*yield*/, siteConfirm('🗑️ حذف الملاحظة', "\u0633\u064A\u062A\u0645 \u062D\u0630\u0641 \u0645\u0644\u0627\u062D\u0638\u0629 \u0627\u0644\u0637\u0627\u0644\u0628 <strong>".concat(note.studentName, "</strong>."), 'حذف الملاحظة', true)];
+                case 1:
+                    ok = _a.sent();
+                    if (!ok)
+                        return [2 /*return*/];
+                    if (!localIsAvailable()) return [3 /*break*/, 3];
+                    return [4 /*yield*/, window.MajdLocalDataAPI.deleteRecord('notes', String(note.id))];
+                case 2:
+                    _a.sent();
+                    notesData = notesData.filter(function (n) { return String(n.id) !== String(id); });
+                    memoryStorage.setItem('notesData', JSON.stringify(notesData));
+                    renderNotesTable();
+                    return [3 /*break*/, 4];
+                case 3:
+                    notesData = notesData.filter(function (n) { return String(n.id) !== String(id); });
+                    memoryStorage.setItem('notesData', JSON.stringify(notesData));
+                    renderNotesTable();
+                    _a.label = 4;
+                case 4: return [2 /*return*/];
+            }
+        });
+    });
+}
+function renderNotesTable() {
+    var _a;
+    var tbody = document.querySelector('#notesTable tbody');
+    if (!tbody)
+        return;
+    var q = (((_a = document.getElementById('searchNotes')) === null || _a === void 0 ? void 0 : _a.value) || '').trim().toLowerCase();
+    var visible = notesData.filter(canAccessNote).filter(function (n) { return !q || "".concat(n.studentName, " ").concat(n.className, " ").concat(n.text).toLowerCase().includes(q); }).sort(function (a, b) { return String(b.dateISO).localeCompare(String(a.dateISO)); });
+    tbody.innerHTML = visible.length ? visible.map(function (n) { return "\n    <tr>\n      <td>".concat(n.dateISO || '-', "</td>\n      <td>").concat(escapeHtml(n.className) || '-', "</td>\n      <td style=\"font-weight:bold;\">").concat(escapeHtml(n.studentName) || '-', "</td>\n      <td style=\"text-align:right;white-space:pre-wrap;\">").concat(String(n.text || '-').replace(/</g, '&lt;'), "</td>\n      <td>").concat(escapeHtml(n.teacherName) || '-', "</td>\n      <td><button type=\"button\" class=\"action-btn btn-danger\" style=\"min-width:90px;padding:6px 10px;\" onclick=\"deleteNote('").concat(String(n.id).replace(/'/g, "\\'"), "')\">\uD83D\uDDD1\uFE0F \u062D\u0630\u0641</button></td>\n    </tr>"); }).join('') : '<tr><td colspan="6" style="padding:25px;color:#777;">لا توجد ملاحظات مسجلة.</td></tr>';
+}
+/* ================= دوال النسخ الاحتياطي والاستعادة ================= */
+/* -------- أدوات مساعدة عامة لتصدير/استيراد الإكسل -------- */
+function exportJsonToExcel(dataArray, headerMap, filename) {
+    var rows = dataArray.map(function (item) {
+        var row = {};
+        headerMap.forEach(function (_a) {
+            var _b = __read(_a, 2), header = _b[0], key = _b[1];
+            var v = item[key];
+            row[header] = (v === undefined || v === null) ? '' : v;
+        });
+        return row;
+    });
+    var ws = XLSX.utils.json_to_sheet(rows);
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+    XLSX.writeFile(wb, filename + ".xlsx");
+}
+function readExcelFile(file) {
+    return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function (e) {
+            try {
+                var data = new Uint8Array(e.target.result);
+                var wb = XLSX.read(data, { type: 'array' });
+                var sheet = wb.Sheets[wb.SheetNames[0]];
+                var json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+                resolve(json);
+            }
+            catch (err) {
+                reject(err);
+            }
+        };
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(file);
+    });
+}
+function mapRowsToObjects(rows, headerMap) {
+    return rows.map(function (row) {
+        var obj = {};
+        headerMap.forEach(function (_a) {
+            var _b = __read(_a, 2), header = _b[0], key = _b[1];
+            obj[key] = (row[header] === undefined) ? '' : row[header];
+        });
+        return obj;
+    });
+}
+/* ============================================================
+   نظام "تحويل الدرجات" — قراءة إكسل النتائج مع الحفاظ على شكل الملف
+   ============================================================ */
+function normalizeExcelHeaderKey_(header) {
+    return String(header == null ? '' : header)
+        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+        .replace(/[ـ]/g, '')
+        .replace(/[إأآٱ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/ؤ/g, 'و')
+        .replace(/ئ/g, 'ي')
+        .replace(/[\u200f\u200e]/g, '')
+        .replace(/[\s\-_–—:：.،,؛;\/\\|()[\]{}]+/g, '')
+        .trim()
+        .toLowerCase();
+}
+function normalizeResultHeaderName(header) {
+    var original = String(header == null ? '' : header).trim();
+    var k = normalizeExcelHeaderKey_(original);
+    if (!k) return '';
+
+    // التحريري خاص بنتائج الطلاب العاديين ويُحفظ لعرضه لهم.
+    // التمهيدي لا يعرضه، لكن وجوده في Excel لا يسبب كسر القراءة.
+    if (k.includes('تحريري')) return 'نسبة التحريري';
+    if (k.includes('تجريبي')) return '';
+
+    // أسماء ملف المستخدم الفعلية: نسمح بـ "كلي" و"لكلي" و"الكلي"
+    // ونقرأ القيمة كما هي من الخلية دون إعادة حسابها.
+    if (k.includes('مجموع') && k.includes('عربي') && k.includes('حساب')) {
+        return 'المجموع الكلي العربي والحساب';
+    }
+
+    if (k.includes('مجموع') && (k.includes('قران') || k.includes('قرآن')) &&
+        (k.includes('كلي') || k.includes('لكلي') || k.includes('مجموع'))) {
+        return 'المجموع الكلي للقرآن';
+    }
+
+    // السرد في الملف المرفوع مكتوب "انسبة السرد"، لذلك نعتمد على المعنى.
+    if (k.includes('سرد')) return 'نسبة السرد';
+    if (k.includes('شفوي')) return 'نسبة الشفوي';
+    if (k.includes('عربي') && (k.includes('نسبه') || k === 'عربي')) return 'نسبة العربي';
+    if (k.includes('حساب') && (k.includes('نسبه') || k === 'حساب')) return 'نسبة الحساب';
+
+    var aliases = {};
+    function add(names, canonical) {
+        names.forEach(function(n) {
+            aliases[normalizeExcelHeaderKey_(n)] = canonical;
+        });
+    }
+
+    add(['اسم الطالب','اسم الطالبة','اسم الطالب والطالبة','الاسم','الطالب'], 'الاسم');
+    add(['الفصل','الصف','العام','السنة','السنـة'], 'السنة');
+    add(['كود الطالب','كود تسجيل الدخول','الكود','كود النتيجة'], 'الطالب بالكود');
+    add(['نسبة السرد','انسبة السرد','السرد'], 'نسبة السرد');
+    add(['نسبة الشفوي','الشفوي'], 'نسبة الشفوي');
+    add(['نسبة التحريري','التحريري','نسبة تحريري'], 'نسبة التحريري');
+    add(['نسبة العربي','العربي'], 'نسبة العربي');
+    add(['نسبة الحساب','الحساب'], 'نسبة الحساب');
+    add(['المجموع لكلي للقران','المجموع لكلي للقرآن','المجموع الكلي للقران','المجموع الكلي للقرآن'], 'المجموع الكلي للقرآن');
+    add(['المجموع لكلي عربي والحساب','المجموع لكلي للعربي والحساب','المجموع الكلي عربي والحساب','المجموع الكلي للعربي والحساب'], 'المجموع الكلي العربي والحساب');
+    add(['التقدير'], 'التقدير');
+    add(['النتيجة'], 'النتيجة');
+    add(['نوع الطالب','نوع'], 'نوع الطالب');
+    add(['كود النتيجة'], 'كود النتيجة');
+    add(['شهر النتيجة'], 'شهر النتيجة');
+
+    return aliases[k] || original;
+}
+
+function isMonthlyPercentageField_(field) {
+    var f = normalizeExcelHeaderKey_(field);
+    return f.includes('سرد') ||
+        f.includes('شفوي') ||
+        f.includes('تحريري') ||
+        f.includes('تجريبي') ||
+        f.includes('نسبهعربي') || f === 'عربي' ||
+        f.includes('نسبهحساب') || f === 'حساب' ||
+        (f.includes('مجموع') && f.includes('عربي') && f.includes('حساب')) ||
+        (f.includes('مجموع') && (f.includes('قران') || f.includes('قرآن'))) ||
+        f === normalizeExcelHeaderKey_('المجموع الكلي') || f === normalizeExcelHeaderKey_('المجموع') ||
+        f === normalizeExcelHeaderKey_('النسبة الكلية') || f === normalizeExcelHeaderKey_('الإجمالي');
+}
+function normalizeMonthlyPercentageValue_(value) {
+    if (value === null || value === undefined || value === '') return '';
+    if (typeof value === 'string') {
+        value = value.trim().replace(/٪/g, '%').replace(/,/g, '');
+        if (value.endsWith('%')) value = value.slice(0, -1).trim();
+    }
+    var n = Number(value);
+    if (!isFinite(n)) return value;
+    if (Math.abs(n) > 1) n = n / 100;
+    return Math.max(0, Math.min(1, n));
+}
+function formatMonthlyPercentage_(value) {
+    if (value === null || value === undefined || value === '') return '';
+    var raw = String(value).replace(/٪/g, '%').replace('%', '').replace(/,/g, '').trim();
+    var n = Number(raw);
+    if (!isFinite(n)) return String(value);
+    if (Math.abs(n) > 1) n = n / 100;
+    return (n * 100).toFixed(2) + '%';
+}
+function isExcelDisplayedPercentageField_(field) {
+    var f = normalizeExcelHeaderKey_(field);
+    if (!f) return false;
+    if (f.includes('نسبه') || f.includes('سرد') || f.includes('شفوي') || f.includes('تحريري')) return true;
+    if (f.includes('قران') && f.includes('كلي')) return true;
+    return f.includes('مجموع') && f.includes('كلي') && f.includes('عربي') && f.includes('حساب');
+}
+function normalizeResultFields(row) {
+    var fields = {};
+    var rawFields = {};
+
+    Object.keys(row || {}).forEach(function(header) {
+        var originalHeader = String(header == null ? '' : header).trim();
+        var value = row[header];
+
+        // نحتفظ بكل خلية أصلية حتى لا تضيع أي خانة عند التصدير.
+        rawFields[originalHeader] = value;
+
+        var cleanHeader = normalizeResultHeaderName(originalHeader);
+        if (!cleanHeader) return;
+
+        var normalizedValue = isMonthlyPercentageField_(cleanHeader)
+            ? normalizeMonthlyPercentageValue_(value)
+            : value;
+
+        // إذا تكرر نفس العنوان، لا نستبدل قيمة صحيحة بقيمة فارغة.
+        if (fields[cleanHeader] === undefined ||
+            fields[cleanHeader] === null ||
+            fields[cleanHeader] === '') {
+            fields[cleanHeader] = normalizedValue;
+        }
+    });
+
+    // استخراج احتياطي مباشر من كل عناوين Excel الأصلية.
+    // هذا مهم خصوصاً لعمودي "المجموع الكلي عربي والحساب" و"المجموع الكلي للقرآن".
+    var rawKeys = Object.keys(rawFields);
+
+    function findRawByMeaning_(kind) {
+        for (var i = 0; i < rawKeys.length; i++) {
+            var hk = normalizeExcelHeaderKey_(rawKeys[i]);
+            if (kind === 'arabicMath' &&
+                hk.includes('مجموع') && hk.includes('عربي') && hk.includes('حساب')) {
+                return rawFields[rawKeys[i]];
+            }
+            if (kind === 'quran' &&
+                hk.includes('مجموع') && (hk.includes('قران') || hk.includes('قرآن')) &&
+                (hk.includes('كلي') || hk.includes('لكلي') || hk.includes('مجموع'))) {
+                return rawFields[rawKeys[i]];
+            }
+            if (kind === 'quran' &&
+                hk.includes('نسبه') && (hk.includes('قران') || hk.includes('قرآن'))) {
+                return rawFields[rawKeys[i]];
+            }
+        }
+        return '';
+    }
+
+    var arabicMathRaw = findRawByMeaning_('arabicMath');
+    if (arabicMathRaw !== '' && arabicMathRaw !== null && arabicMathRaw !== undefined) {
+        fields['المجموع الكلي العربي والحساب'] = normalizeMonthlyPercentageValue_(arabicMathRaw);
+    }
+
+    var quranRaw = findRawByMeaning_('quran');
+    if (quranRaw !== '' && quranRaw !== null && quranRaw !== undefined) {
+        fields['المجموع الكلي للقرآن'] = normalizeMonthlyPercentageValue_(quranRaw);
+    }
+
+    // نخزن نسخة أصلية داخل الكائن لاستخدامها في التصدير، مع استبعادها من العرض.
+    fields.__excelRawFields = rawFields;
+    return fields;
+}
+
+function getResultStudentName(fields) {
+    var names = Object.keys(fields || {});
+    var nameField = names.find(function (f) { return f.includes('اسم') || f === 'الطالب'; });
+    return nameField ? String(fields[nameField] == null ? '' : fields[nameField]).trim() : '';
+}
+function normalizePersonNameForMatch(v) {
+    return String(v == null ? '' : v).trim().replace(/\s+/g, ' ');
+}
+function getMonthlyFieldValue_(fields, aliases) {
+    var keys = Object.keys(fields || {}).filter(function(k) { return k !== '__excelRawFields'; });
+
+    // أولاً المطابقة المباشرة.
+    for (var i = 0; i < aliases.length; i++) {
+        var exact = keys.find(function(k) {
+            return String(k).trim() === String(aliases[i]).trim();
+        });
+        if (exact != null && fields[exact] !== '' && fields[exact] !== null && fields[exact] !== undefined) {
+            return fields[exact];
+        }
+    }
+
+    // ثم المطابقة بعد تنظيف العربية من المسافات والاختلافات الإملائية.
+    var normalizedAliases = aliases.map(function(a){ return normalizeExcelHeaderKey_(a); });
+    for (var j = 0; j < normalizedAliases.length; j++) {
+        var ak = normalizedAliases[j];
+        var found = keys.find(function(k) { return normalizeExcelHeaderKey_(k) === ak; });
+        if (found != null && fields[found] !== '' && fields[found] !== null && fields[found] !== undefined) {
+            return fields[found];
+        }
+    }
+
+    // وأخيراً مطابقة جزئية آمنة.
+    for (var q = 0; q < normalizedAliases.length; q++) {
+        var part = normalizedAliases[q];
+        if (!part) continue;
+        var partial = keys.find(function(k) {
+            return normalizeExcelHeaderKey_(k).includes(part) &&
+                   fields[k] !== '' && fields[k] !== null && fields[k] !== undefined;
+        });
+        if (partial != null) return fields[partial];
+    }
+    return '';
+}
+
+function monthlyResultIsAbsent_(fields) {
+    var all = Object.keys(fields || {}).map(function(k){ return String(fields[k] == null ? '' : fields[k]).trim().toLowerCase(); }).join(' | ');
+    return /لم\s*يحضر|لم يحضر|غائب|غياب|absent|not present|لم\s*يحضر\s*الطالب/.test(all);
+}
+function monthlyResultIsPassed_(grade, total) {
+    var g = String(grade == null ? '' : grade).trim().toLowerCase();
+    if (/ناجح|نجاح|passed|pass/.test(g)) return true;
+    if (/راسب|رسوب|failed|fail/.test(g)) return false;
+    var n = Number(total);
+    return !isNaN(n) && (n <= 1 ? n * 100 : n) >= 50;
+}
+function stopResultEffects_() {
+    document.body.classList.remove('monthly-result-fail');
+    var old = document.getElementById('monthlyResultFireworks');
+    if (old) old.remove();
+}
+function launchResultFireworks_() {
+    stopResultEffects_();
+    var box = document.createElement('div');
+    box.id = 'monthlyResultFireworks';
+    box.className = 'monthly-result-fireworks';
+    for (var i = 0; i < 70; i++) {
+        var p = document.createElement('span');
+        p.className = 'firework-piece';
+        p.textContent = ['🎉','🚀','✨','🎊'][i % 4];
+        p.style.left = (5 + Math.random() * 90) + '%';
+        p.style.top = (5 + Math.random() * 35) + '%';
+        p.style.animationDelay = (Math.random() * 0.7) + 's';
+        box.appendChild(p);
+    }
+    document.body.appendChild(box);
+    setTimeout(function(){ if(box.parentNode) box.remove(); }, 3200);
+}
+function renderNormalExcelResultCards_(result, displayArea, titleText) {
+    if (!displayArea || !result) return;
+    var fields = result.fields || {};
+    var rawFields = fields.__excelRawFields && typeof fields.__excelRawFields === 'object' ? fields.__excelRawFields : {};
+    var headers = Array.isArray(result.sourceHeaders) && result.sourceHeaders.length
+        ? result.sourceHeaders.slice()
+        : Object.keys(rawFields).filter(function(h){ return String(h || '').trim(); });
+    if (!headers.length) {
+        headers = Object.keys(fields).filter(function(h){
+            return String(h || '').trim() && h !== '__excelRawFields' && normalizeExcelHeaderKey_(h) !== 'نوعالطالب';
+        });
+    }
+    headers = headers.filter(function(h){
+        return String(h || '').trim() && normalizeExcelHeaderKey_(h) !== 'م' &&
+            (Object.prototype.hasOwnProperty.call(rawFields, h) ||
+             Object.prototype.hasOwnProperty.call(fields, h) ||
+             Object.prototype.hasOwnProperty.call(fields, normalizeResultHeaderName(h)));
+    });
+    var box = document.createElement('div');
+    box.className = 'result-display-v17-wrap student-result-whitelist';
+    var title = document.createElement('div');
+    title.className = 'result-display-v17-title';
+    title.textContent = titleText || 'نتيجة الطالب';
+    box.appendChild(title);
+    var grid = document.createElement('div');
+    grid.className = 'result-display-v17-grid';
+    headers.forEach(function(header){
+        var card = document.createElement('div');
+        card.className = 'result-display-v17-row';
+        var label = document.createElement('div');
+        label.className = 'result-display-v17-label';
+        label.textContent = String(header);
+        var value = document.createElement('div');
+        value.className = 'result-display-v17-value';
+        var normalizedHeader = normalizeResultHeaderName(header);
+        var raw = Object.prototype.hasOwnProperty.call(rawFields, header) ? rawFields[header] :
+            (Object.prototype.hasOwnProperty.call(fields, header) ? fields[header] : fields[normalizedHeader]);
+        value.textContent = raw === null || raw === undefined || raw === '' ? '—' :
+            (isExcelDisplayedPercentageField_(header) ? formatMonthlyPercentage_(raw) : String(raw));
+        card.appendChild(label);
+        card.appendChild(value);
+        grid.appendChild(card);
+    });
+    box.appendChild(grid);
+    displayArea.innerHTML = '';
+    displayArea.appendChild(box);
+    setTimeout(function(){ try { box.scrollIntoView({behavior:'smooth', block:'start'}); } catch(e){} }, 50);
+}
+function renderMonthlyResultCards(result, preparatoryOnly) {
+    var requestedPrep = typeof preparatoryOnly === 'boolean' ? preparatoryOnly : isPreparatoryResult_(result);
+    var displayId = requestedPrep ? 'preparatoryResultDisplayArea' : 'studentResultDisplayArea';
+    var displayArea = document.getElementById(displayId) || getVisibleResultElement_('resultDisplayArea') || document.getElementById('studentPortalArea');
+    if (!displayArea || !result) return;
+    if (isPreparatoryResult_(result) !== !!requestedPrep) {
+        showMessage('results-msg', requestedPrep ? 'هذا الكود يخص طالبًا عاديًا، استخدم شاشة الطلاب.' : 'هذا الكود يخص طالبًا تمهيديًا، استخدم شاشة التمهيدي.', 'error');
+        return;
+    }
+    stopResultEffects_();
+    renderNormalExcelResultCards_(result, displayArea, requestedPrep ? 'نتيجة الطالب التمهيدي' : 'نتيجة الطالب');
+    return;
+    stopResultEffects_();
+    displayArea.innerHTML = '';
+    var fields = result.fields || {};
+    if (monthlyResultIsAbsent_(fields)) {
+        displayArea.innerHTML = '<p style="text-align:center;color:#a33;padding:15px;">لا توجد نتيجة مسجلة لهذا الطالب.</p>';
+        return;
+    }
+    function val(keys) { return getMonthlyFieldValue_(fields, keys); }
+    var name = val(['الاسم','اسم الطالب','الطالب','اسم']);
+    var className = val(['السنة','الفصل','الصف','العام']);
+    var teacher = val(['المدرس','المعلم','المعلّم']);
+    var studentCode = getResultStudentCode_(result);
+    var narration = val(['نسبة السرد','السرد']);
+    var oral = val(['نسبة الشفوي','الشفوي']);
+    var written = val(['نسبة التحريري','التحريري','نسبة تحريري']);
+    var arabic = val(['نسبة العربي','العربي']);
+    var math = val(['نسبة الحساب','الحساب']);
+    var combined = val(['المجموع الكلي العربي والحساب','المجموع الكلي عربي والحساب','المجموع لكلي عربي والحساب','المجموع لكلي للعربي والحساب']);
+    var total = val(['المجموع الكلي للقرآن','المجموع الكلي للقران','المجموع لكلي للقران','المجموع لكلي للقرآن','نسبة المجموع الكلي للقرآن','المجموع الكلي','المجموع','النسبة الكلية','الإجمالي']);
+    var grade = val(['التقدير','النتيجة']);
+    var passed = monthlyResultIsPassed_(grade, total);
+
+    var box = document.createElement('div');
+    box.className = 'result-display-v17-wrap student-result-whitelist';
+    var title = document.createElement('div');
+    title.className = 'result-display-v17-title';
+    title.textContent = requestedPrep ? 'نتيجة الطالب التمهيدي' : 'نتيجة الطالب';
+    box.appendChild(title);
+    if (result.monthKey) {
+        var month = document.createElement('div');
+        month.className = 'monthly-result-month';
+        month.textContent = 'نتيجة شهر: ' + String(result.monthKey);
+        box.appendChild(month);
+    }
+    var rows = [
+        ['الاسم', name, false],
+        ['الصف', className, false],
+        ['المدرس', teacher, false],
+        ['كود الطالب', studentCode, false],
+        ['نسبة السرد', narration, true],
+        ['نسبة الشفوي', oral, true]
+    ];
+    if (requestedPrep) {
+        rows.push(['نسبة العربي', arabic, true]);
+        rows.push(['نسبة الحساب', math, true]);
+        rows.push(['المجموع الكلي للعربي والحساب', combined, true]);
+    } else {
+        rows.push(['نسبة التحريري', written, true]);
+    }
+    rows.push(['المجموع الكلي', total, true]);
+    var grid = document.createElement('div');
+    grid.className = 'result-display-v17-grid';
+    rows.forEach(function(row) {
+        var card = document.createElement('div');
+        card.className = 'result-display-v17-row';
+        var label = document.createElement('div');
+        label.className = 'result-display-v17-label';
+        label.textContent = row[0];
+        var value = document.createElement('div');
+        value.className = 'result-display-v17-value';
+        value.textContent = row[2] ? formatMonthlyPercentage_(row[1]) : String(row[1] == null ? '' : row[1]);
+        card.appendChild(label); card.appendChild(value); grid.appendChild(card);
+    });
+    box.appendChild(grid);
+    displayArea.innerHTML = '';
+    displayArea.appendChild(box);
+    displayArea.classList.remove('monthly-result-pass','monthly-result-fail-card');
+    displayArea.classList.add(passed ? 'monthly-result-pass' : 'monthly-result-fail-card');
+    if (!passed) document.body.classList.add('monthly-result-fail');
+    setTimeout(function(){ try { box.scrollIntoView({behavior:'smooth', block:'start'}); } catch(e){} }, 50);
+}
+
+
+async function attachResultCodeToStudent_(result) {
+    var name = getResultStudentName(result.fields);
+    if (!name || !localIsAvailable()) return;
+    var wanted = normalizePersonNameForMatch(name);
+    var snap = await window.MajdLocalDataAPI.collection('students').get();
+    var matches = snap.docs.filter(function (d) {
+        var st = d.data() || {};
+        return normalizePersonNameForMatch(st.name) === wanted;
+    });
+    // إذا كان الاسم فريدًا، نربط الكود بالطالب حتى يمكن استخدامه من خانة كود الطالب.
+    if (matches.length === 1) {
+        var ref = matches[0].ref;
+        var st = matches[0].data() || {};
+        var codes = Object.assign({}, st.resultCodes || {});
+        codes[result.monthKey || 'current'] = result.code;
+        await ref.set({ resultCodes: codes, monthlyResultCode: result.code, monthlyResultMonth: result.monthKey || '' }, { merge: true });
+    }
+}
+function isPreparatoryResult_(result) {
+    var fields = result && result.fields ? result.fields : {};
+    var year = getMonthlyFieldValue_(fields, ['السنة', 'الفصل', 'الصف', 'العام']);
+    var type = getMonthlyFieldValue_(fields, ['نوع الطالب', 'نوع']);
+    var value = String(type || year || '').trim().toLowerCase();
+    return /تمهيد|تمهيدي|تمهيدى|prepar/.test(value);
+}
+function getResultStudentCode_(result) {
+    if (!result) return '';
+    var direct = String(result.studentCode || '').trim().toUpperCase();
+    if (direct) return direct;
+    var fromFields = getMonthlyFieldValue_(result.fields || {}, ['الطالب بالكود', 'كود الطالب', 'الكود']);
+    return String(fromFields || '').trim().toUpperCase();
+}
+function setResultStudentCode_(result, code) {
+    if (!result) return;
+    result.studentCode = String(code || '').trim().toUpperCase();
+    result.fields = result.fields || {};
+    result.fields['الطالب بالكود'] = result.studentCode;
+}
+function collectAllStudentResultCodes_() {
+    var used = new Set();
+    (studentsData || []).forEach(function(s) {
+        var c = String(s.loginCode || '').trim().toUpperCase();
+        if (c) used.add(c);
+    });
+    (resultsData || []).forEach(function(r) {
+        var c = getResultStudentCode_(r);
+        if (c) used.add(c);
+    });
+    return used;
+}
+function normalizeClassForMatch_(v) {
+    return normalizeExcelHeaderKey_(v)
+        .replace(/اولاد|بنين/g,'ولد')
+        .replace(/بنات|بنات/g,'بنت')
+        .replace(/تمهيدى|تمهيدي/g,'تمهيدي');
+}
+function findStudentForResult_(result) {
+    var fields = result && result.fields ? result.fields : {};
+    var name = normalizePersonNameForMatch(getResultStudentName(fields));
+    if (!name) return null;
+    var className = normalizeClassForMatch_(getMonthlyFieldValue_(fields, ['السنة','الفصل','الصف','العام']));
+    var type = !!isPreparatoryResult_(result);
+    var all = (studentsData || []).filter(function(st){
+        return normalizePersonNameForMatch(st.name) === name;
+    });
+    if (!all.length) return null;
+    var typed = all.filter(function(st){
+        var stClass = String(st.className || st.assignedClass || st.type || '');
+        var stPrep = /تمهيد|تمهيدي|تمهيدى|prepar/i.test(stClass);
+        return stPrep === type;
+    });
+    if (typed.length) all = typed;
+    if (className) {
+        var classMatches = all.filter(function(st){
+            var sc = normalizeClassForMatch_(st.className || st.assignedClass || '');
+            return sc && (sc === className || sc.includes(className) || className.includes(sc));
+        });
+        if (classMatches.length) all = classMatches;
+    }
+    // إذا كان الاسم فريداً بعد تطبيق النوع/الفصل نستخدم نفس كود الطالب المسجل.
+    // لا نولد كوداً عشوائياً لطالب معروف في النظام.
+    return all.length === 1 ? all[0] : null;
+}
+function generateMissingResultStudentCodes_(preparatoryOnly) {
+    var used = collectAllStudentResultCodes_();
+    var changed = 0;
+    (resultsData || []).forEach(function(result) {
+        if (isPreparatoryResult_(result) !== !!preparatoryOnly) return;
+        var current = getResultStudentCode_(result);
+        if (current) return;
+        var student = findStudentForResult_(result);
+        var existing = student && String(student.loginCode || '').trim().toUpperCase();
+        var code = existing;
+        if (code) {
+            // كود الطالب الحالي هو المرجع الصحيح، حتى لو كان مستخدماً في سجله نفسه.
+            setResultStudentCode_(result, code);
+            changed++;
+            return;
+        }
+        code = generateStudentLoginCode(used);
+        setResultStudentCode_(result, code);
+        changed++;
+    });
+    memoryStorage.setItem('resultsData', JSON.stringify(resultsData || []));
+    return changed;
+}
+function generateStudentResultCodes(preparatoryOnly) {
+    var typeResults = (resultsData || []).filter(function(r){ return isPreparatoryResult_(r) === !!preparatoryOnly; });
+    if (!typeResults.length)
+        return showMessage('results-admin-msg', preparatoryOnly ? 'لا توجد نتائج مستوردة لطلاب التمهيدي لتوليد الأكواد لها' : 'لا توجد نتائج مستوردة للطلاب لتوليد الأكواد لها', 'error');
+    var changed = generateMissingResultStudentCodes_(!!preparatoryOnly);
+    renderResultsAdminSummary();
+    // التنزيل يتم فوراً من نفس ضغطة الزر لتفادي منع المتصفح للتنزيلات التي تأتي بعد انتظار localdata.
+    try {
+        exportResultsCodesExcel(!!preparatoryOnly);
+        showMessage('results-admin-msg', 'تم توليد/تثبيت ' + changed + ' كود وتنزيل Excel بكل البيانات 📥', 'success');
+    } catch (e) {
+        console.error('Excel export after code generation failed:', e);
+        showMessage('results-admin-msg', 'تم توليد الأكواد محلياً، لكن تعذر تنزيل Excel: ' + (e.message || e), 'error');
+    }
+    if (localIsAvailable()) {
+        var targets = (resultsData || []).filter(function(r) {
+            return isPreparatoryResult_(r) === !!preparatoryOnly && getResultStudentCode_(r);
+        });
+        return Promise.all(targets.map(function(r) {
+            return window.MajdLocalDataAPI.collection('results').doc(String(r.code)).set({
+                code: r.code, studentCode: r.studentCode, studentType: r.studentType || (preparatoryOnly ? 'تمهيدي' : 'طالب'),
+                fields: r.fields, sourceHeaders: r.sourceHeaders || Object.keys(r.fields || {}), monthKey: r.monthKey || ''
+            }, { merge: true });
+        })).then(function(){
+            return Promise.all(targets.map(function(r){ return attachResultCodeToStudent_(r).catch(function(){}); }));
+        }).catch(function(e){ console.error('localdata save result codes:', e); });
+    }
+}
+function readResultsExcelFilePreserveShape(file, preparatoryOnly) {
+    return new Promise(function(resolve, reject) {
+        if (!file) return reject(new Error('لم يتم اختيار ملف Excel'));
+        if (typeof XLSX === 'undefined' || !XLSX.read || !XLSX.utils) {
+            return reject(new Error('مكتبة Excel غير محملة. تأكد من الاتصال بالإنترنت ثم أعد فتح الصفحة.'));
+        }
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                var data = new Uint8Array(e.target.result);
+                var wb = XLSX.read(data, {type:'array', cellDates:false, raw:true});
+                if (!wb.SheetNames || !wb.SheetNames.length) throw new Error('ملف Excel لا يحتوي على أي ورقة');
+                var requestedPrep = !!preparatoryOnly;
+                var sheetName = wb.SheetNames.find(function(name){
+                    return requestedPrep ? /تمهيد|تمهيدي|تمهيدى|prepar/i.test(String(name)) : !/تمهيد|تمهيدي|تمهيدى|prepar/i.test(String(name));
+                }) || wb.SheetNames[0];
+                var ws = wb.Sheets[sheetName];
+                if (!ws || !ws['!ref']) throw new Error('ورقة Excel فارغة');
+
+                var matrix = XLSX.utils.sheet_to_json(ws, {header:1, defval:'', raw:true, blankrows:false});
+                if (!matrix.length) throw new Error('لا توجد بيانات في ورقة Excel');
+
+                function cleanHeader(v) {
+                    return String(v == null ? '' : v)
+                        .replace(/[\u200e\u200f\ufeff]/g,'')
+                        .replace(/[\r\n\t]+/g,' ')
+                        .replace(/\s+/g,' ')
+                        .trim();
+                }
+                function headerKey(v) {
+                    return normalizeExcelHeaderKey_(cleanHeader(v));
+                }
+                function scoreHeaderRow(row) {
+                    var score = 0, nonEmpty = 0;
+                    (row || []).forEach(function(v) {
+                        var h = cleanHeader(v); if (!h) return;
+                        nonEmpty++;
+                        var k = headerKey(h);
+                        if (k.includes('اسم')) score += 8;
+                        if (k.includes('سنه') || k.includes('فصل') || k.includes('صف')) score += 4;
+                        if (k.includes('سرد')) score += 5;
+                        if (k.includes('شفوي')) score += 5;
+                        if (k.includes('عربي')) score += 4;
+                        if (k.includes('حساب')) score += 4;
+                        if (k.includes('قران') || k.includes('قرآن')) score += 4;
+                        if (k.includes('مجموع')) score += 3;
+                        if (k.includes('كود')) score += 4;
+                        if (k.includes('نتيجه') || k.includes('نتيجة')) score += 2;
+                    });
+                    return nonEmpty >= 2 ? score : -1;
+                }
+
+                // ابحث عن صف العناوين الحقيقي، حتى لو سبقه عنوان أو شعار أو صفوف فارغة.
+                var bestIndex = 0, bestScore = -1;
+                var limit = Math.min(matrix.length, 80);
+                for (var i=0;i<limit;i++) {
+                    var sc = scoreHeaderRow(matrix[i]);
+                    if (sc > bestScore) { bestScore = sc; bestIndex = i; }
+                }
+                var headerRow = matrix[bestIndex] || [];
+                var lastCol = 0;
+                matrix.forEach(function(r){ if (r && r.length > lastCol) lastCol = r.length; });
+                if (lastCol < 1) throw new Error('لم يتم العثور على أعمدة في Excel');
+
+                var headers = [];
+                var used = {};
+                for (var c=0;c<lastCol;c++) {
+                    var h = cleanHeader(headerRow[c]);
+                    if (!h) h = 'عمود ' + (c+1);
+                    var base = h, n = 1;
+                    while (used[h]) { n++; h = base + ' (' + n + ')'; }
+                    used[h] = true;
+                    headers.push(h);
+                }
+
+                var rows = [];
+                for (var r=bestIndex+1;r<matrix.length;r++) {
+                    var source = matrix[r] || [];
+                    var obj = {}, hasValue = false;
+                    headers.forEach(function(h,c){
+                        var v = source[c];
+                        if (v !== '' && v !== null && v !== undefined) hasValue = true;
+                        obj[h] = (v === undefined || v === null) ? '' : v;
+                    });
+                    if (hasValue) rows.push(obj);
+                }
+                if (!rows.length) throw new Error('تم العثور على العناوين لكن لا توجد صفوف طلاب تحتها');
+
+                resolve({
+                    workbook: wb,
+                    sheetName: sheetName,
+                    sheet: ws,
+                    headerIndex: bestIndex,
+                    headers: headers,
+                    rows: rows,
+                    sourceFileName: file.name || ''
+                });
+            } catch (err) { reject(err); }
+        };
+        reader.onerror = function(){ reject(new Error('تعذر قراءة ملف Excel من الجهاز')); };
+        reader.readAsArrayBuffer(file);
+    });
+}
+
+function handleTypedResultsExcelUpload(event, preparatoryOnly) {
+    var file = event && event.target ? event.target.files[0] : null;
+    if (!file) return;
+    var monthEl = document.getElementById('resultMonthKey');
+    var monthKey = monthEl && monthEl.value ? monthEl.value : getCurrentResultMonthKey();
+    var targetType = preparatoryOnly ? 'تمهيدي' : 'طالب';
+    readResultsExcelFilePreserveShape(file, preparatoryOnly).then(function(parsed) {
+        var rows = parsed.rows || [];
+        if (!rows.length) {
+            showMessage('results-admin-msg', 'ملف ' + targetType + ' فارغ أو غير صالح', 'error');
+            return;
+        }
+        // نحفظ نسخة من ملف Excel الأصلي نفسه حتى يكون التصدير بنفس ترتيب الأعمدة وشكل الورقة قدر الإمكان.
+        resultExcelTemplates[preparatoryOnly ? 'preparatory' : 'normal'] = parsed;
+        var existingCodes = new Set();
+        (resultsData || []).forEach(function(r){
+            var c = getResultStudentCode_(r);
+            if (c) existingCodes.add(String(c).toUpperCase());
+        });
+        var newResults = rows.map(function(row) {
+            var fields = normalizeResultFields(row);
+            fields['نوع الطالب'] = targetType;
+            var result = {
+                code: generateStudentLoginCode(existingCodes),
+                id: '', monthKey: monthKey, fields: fields,
+                studentCode: getResultStudentCode_({ fields: fields }) || '',
+                studentType: targetType,
+                sourceHeaders: (parsed.headers || []).filter(function(h){ return String(h || '').trim(); })
+            };
+            result.id = result.code;
+            return result;
+        });
+        var replaceMessage = 'سيتم رفع ' + newResults.length + ' سجل لـ' + targetType +
+            ' لشهر ' + monthKey + '. سيتم استبدال سجلات ' + targetType +
+            ' لنفس الشهر فقط. سيتم الاحتفاظ بأعمدة وبيانات ملف Excel الأصلي.';
+        return siteConfirm('📥 رفع إكسل ' + targetType, replaceMessage, 'رفع الملف', true).then(function(confirmed) {
+            if (!confirmed) return;
+            var oldSameType = (resultsData || []).filter(function(r) {
+                return String(r.monthKey || '') === monthKey && (isPreparatoryResult_(r) === !!preparatoryOnly);
+            });
+            var localPromise = Promise.resolve();
+            if (localIsAvailable()) {
+                localPromise = Promise.all(oldSameType.map(function(r) {
+                    return window.MajdLocalDataAPI.collection('results').doc(String(r.code)).delete().catch(function(){ return null; });
+                })).then(function() {
+                    return Promise.all(newResults.map(function(r) {
+                        return window.MajdLocalDataAPI.collection('results').doc(r.id).set({
+                            code: r.code, studentCode: r.studentCode || '', studentType: targetType,
+                            monthKey: r.monthKey, fields: r.fields, sourceHeaders: r.sourceHeaders || Object.keys(r.fields || {}), createdAt: new Date().toISOString()
+                        });
+                    }));
+                });
+            }
+            return localPromise.then(function() {
+                resultsData = (resultsData || []).filter(function(r) {
+                    return !(String(r.monthKey || '') === monthKey && (isPreparatoryResult_(r) === !!preparatoryOnly));
+                }).concat(newResults);
+                memoryStorage.setItem('resultsData', JSON.stringify(resultsData));
+                renderResultsAdminSummary();
+                showMessage('results-admin-msg', 'تمت قراءة ' + newResults.length + ' صف من Excel، وتم التعرف على المجموع الكلي عربي والحساب والمجموع الكلي للقرآن. الآن اضغط «توليد الأكواد».', 'success');
+            });
+        });
+    }).catch(function(err) {
+        console.error(err);
+        showMessage('results-admin-msg', 'تعذر قراءة ملف ' + targetType + ' بشكل صحيح: ' + (err && err.message ? err.message : err), 'error');
+    }).finally(function(){ if (event && event.target) event.target.value = ''; });
+}
+// توافق مع أي استدعاء قديم داخل النسخة السابقة.
+function handleResultsExcelUpload(event) {
+    return handleTypedResultsExcelUpload(event, false);
+}
+
+function exportResultsCodesExcel(preparatoryOnly) {
+    var sourceResults = (resultsData || []).filter(function(r){ return isPreparatoryResult_(r) === !!preparatoryOnly; });
+    if (!sourceResults.length) throw new Error(preparatoryOnly ? 'لا توجد نتائج لطلاب التمهيدي' : 'لا توجد نتائج للطلاب');
+    if (typeof XLSX === 'undefined' || !XLSX.utils || !XLSX.write) throw new Error('مكتبة Excel غير محملة');
+    var template = resultExcelTemplates[preparatoryOnly ? 'preparatory' : 'normal'];
+    var wb, ws, sheetName;
+    if (template && template.workbook && template.sheetName) {
+        wb = template.workbook;
+        sheetName = template.sheetName;
+        ws = wb.Sheets[sheetName];
+        // نعيد بناء الصفوف داخل نفس الورقة الأصلية، مع الإبقاء على بياناتها وتنسيقها.
+        var range = XLSX.utils.decode_range(ws['!ref'] || 'A1:A1');
+        var headerRow = template.headerIndex || 0;
+        var headers = template.headers || [];
+        var normalizedHeaders = headers.map(function(h){ return normalizeResultHeaderName(h); });
+        var codeCol = normalizedHeaders.indexOf('الطالب بالكود');
+        if (codeCol < 0) { codeCol = headers.length; headers.push('الطالب بالكود'); normalizedHeaders.push('الطالب بالكود'); }
+        var combinedCol = normalizedHeaders.indexOf('المجموع الكلي العربي والحساب');
+        if (combinedCol < 0) { combinedCol = headers.length; headers.push('المجموع الكلي العربي والحساب'); normalizedHeaders.push('المجموع الكلي العربي والحساب'); }
+        var resultCodeCol = normalizedHeaders.indexOf('كود النتيجة');
+        if (resultCodeCol < 0) { resultCodeCol = headers.length; headers.push('كود النتيجة'); normalizedHeaders.push('كود النتيجة'); }
+        var typeCol = normalizedHeaders.indexOf('نوع الطالب');
+        if (typeCol < 0) { typeCol = headers.length; headers.push('نوع الطالب'); normalizedHeaders.push('نوع الطالب'); }
+        var monthCol = normalizedHeaders.indexOf('شهر النتيجة');
+        if (monthCol < 0) { monthCol = headers.length; headers.push('شهر النتيجة'); normalizedHeaders.push('شهر النتيجة'); }
+        // احذف التحريري/التجريبي من الورقة المصدرة.
+        for (var hc = headers.length - 1; hc >= 0; hc--) {
+            if (hc < template.headers.length && !normalizedHeaders[hc]) {
+                for (var rr = headerRow; rr <= range.e.r; rr++) { delete ws[XLSX.utils.encode_cell({r:rr,c:hc})]; }
+            }
+        }
+        headers.forEach(function(h,c){ ws[XLSX.utils.encode_cell({r:headerRow,c:c})] = {t:'s',v:h}; });
+        sourceResults.forEach(function(r, idx){
+            var rowNum = headerRow + 1 + idx;
+            var fields = r.fields || {};
+            var values = {};
+            headers.forEach(function(h,c){
+                if (h === 'الطالب بالكود') values[c] = getResultStudentCode_(r);
+                else if (h === 'المجموع الكلي العربي والحساب') values[c] = getMonthlyFieldValue_(fields,['المجموع الكلي عربي والحساب','المجموع الكلي العربي والحساب','المجموع الكلي للعربي والحساب','مجموع الكلي عربي والحساب','مجموع الكلي العربي والحساب','مجموع العربي والحساب']);
+                else if (h === 'كود النتيجة') values[c] = r.code || '';
+                else if (h === 'نوع الطالب') values[c] = r.studentType || (preparatoryOnly ? 'تمهيدي' : 'طالب');
+                else if (h === 'شهر النتيجة') values[c] = r.monthKey || '';
+                else {
+                    var canonicalH = normalizeResultHeaderName(h);
+                    if (canonicalH === 'المجموع الكلي العربي والحساب') {
+                        values[c] = getMonthlyFieldValue_(fields, ['المجموع الكلي العربي والحساب']);
+                    } else if (canonicalH === 'المجموع الكلي للقرآن') {
+                        values[c] = getMonthlyFieldValue_(fields, ['المجموع الكلي للقرآن']);
+                    } else if (fields[canonicalH] !== undefined) {
+                        values[c] = fields[canonicalH];
+                    } else {
+                        var raw = fields.__excelRawFields || {};
+                        var rawKey = Object.keys(raw).find(function(rh) {
+                            return normalizeExcelHeaderKey_(rh) === normalizeExcelHeaderKey_(h);
+                        });
+                        values[c] = rawKey != null ? raw[rawKey] : '';
+                    }
+                }
+                var cell = XLSX.utils.encode_cell({r:rowNum,c:c});
+                var v = values[c];
+                if (v === '' || v === null || v === undefined) delete ws[cell];
+                else ws[cell] = { t: (typeof v === 'number' ? 'n' : 's'), v: v };
+                if (isMonthlyPercentageField_(h) && typeof v === 'number') ws[cell].z = '0.00%';
+            });
+        });
+        range.e.r = headerRow + sourceResults.length;
+        range.e.c = Math.max(range.e.c, headers.length - 1);
+        ws['!ref'] = XLSX.utils.encode_range(range);
+    } else {
+        // في حالة فتح الصفحة من جديد بدون ملف القالب، نُنشئ Excel بكل البيانات الحالية.
+        var headers2 = ['الطالب بالكود','الاسم','السنة','نسبة السرد','نسبة الشفوي','نسبة العربي','نسبة الحساب','المجموع الكلي العربي والحساب','المجموع الكلي للقرآن','نوع الطالب','كود النتيجة','شهر النتيجة'];
+        var rows2 = sourceResults.map(function(r){
+            var f=r.fields||{}, a=Number(String(getMonthlyFieldValue_(f,['المجموع الكلي للعربي','مجموع العربي','إجمالي العربي','درجة العربي'])||'').replace(/,/g,'')), m=Number(String(getMonthlyFieldValue_(f,['المجموع الكلي للحساب','مجموع الحساب','إجمالي الحساب','درجة الحساب'])||'').replace(/,/g,''));
+            return {'الطالب بالكود':getResultStudentCode_(r),'الاسم':getMonthlyFieldValue_(f,['الاسم']),'السنة':getMonthlyFieldValue_(f,['السنة']),'نسبة السرد':getMonthlyFieldValue_(f,['نسبة السرد','السرد']),'نسبة الشفوي':getMonthlyFieldValue_(f,['نسبة الشفوي','الشفوي']),'نسبة العربي':getMonthlyFieldValue_(f,['نسبة العربي','العربي']),'نسبة الحساب':getMonthlyFieldValue_(f,['نسبة الحساب','الحساب']),'المجموع الكلي العربي والحساب':getMonthlyFieldValue_(f,['المجموع الكلي عربي والحساب','المجموع الكلي العربي والحساب','المجموع الكلي للعربي والحساب','مجموع الكلي عربي والحساب','مجموع الكلي العربي والحساب','مجموع العربي والحساب']),'المجموع الكلي للقرآن':getMonthlyFieldValue_(f,['المجموع الكلي للقرآن','المجموع الكلي','المجموع','النسبة الكلية','الإجمالي']),'نوع الطالب':r.studentType|| (preparatoryOnly?'تمهيدي':'طالب'),'كود النتيجة':r.code,'شهر النتيجة':r.monthKey||''};
+        });
+        ws=XLSX.utils.json_to_sheet(rows2,{header:headers2}); wb=XLSX.utils.book_new(); sheetName='النتائج'; XLSX.utils.book_append_sheet(wb,ws,sheetName);
+    }
+    var filename=(preparatoryOnly?'نتائج_التمهيدي_':'نتائج_الطلاب_')+new Date().toISOString().slice(0,10)+'.xlsx';
+    var arrayBuffer=XLSX.write(wb,{bookType:'xlsx',type:'array',cellStyles:true});
+    var blob=new Blob([arrayBuffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    var url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=filename; a.style.display='none'; document.body.appendChild(a); a.click();
+    setTimeout(function(){ if(a.parentNode)a.parentNode.removeChild(a); URL.revokeObjectURL(url); },2000);
+    return true;
+}
+function deleteAllResults() {
+    return __awaiter(this, void 0, void 0, function () {
+        var confirmed, snap, nowIso;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    if (!resultsData.length)
+                        return [2 /*return*/, showMessage('results-admin-msg', 'لا توجد نتائج مخزنة أصلاً', 'error')];
+                    return [4 /*yield*/, siteConfirm('🗑️ حذف كل النتائج', "\u0633\u064A\u062A\u0645 \u062D\u0630\u0641 \u0643\u0644 \u0627\u0644\u0646\u062A\u0627\u0626\u062C (".concat(resultsData.length, ") \u0648\u0643\u0644 \u0627\u0644\u0623\u0643\u0648\u0627\u062F \u0627\u0644\u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0647\u0627 \u0646\u0647\u0627\u0626\u064A\u0627\u064B. \u0647\u0644 \u062A\u0631\u064A\u062F \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629\u061F"), 'حذف الكل', true)];
+                case 1:
+                    confirmed = _a.sent();
+                    if (!confirmed)
+                        return [2 /*return*/];
+                    resultsData = [];
+                    memoryStorage.setItem('resultsData', JSON.stringify(resultsData));
+                    if (!localIsAvailable()) return [3 /*break*/, 4];
+                    return [4 /*yield*/, window.MajdLocalDataAPI.collection("results").get()];
+                case 2:
+                    snap = _a.sent();
+                    nowIso = new Date().toISOString();
+                    return [4 /*yield*/, Promise.all(snap.docs.map(function (d) { return d.ref.delete(); }))];
+                case 3:
+                    _a.sent();
+                    _a.label = 4;
+                case 4:
+                    renderResultsAdminSummary();
+                    showMessage('results-admin-msg', 'تم حذف كل النتائج بنجاح', 'success');
+                    return [2 /*return*/];
+            }
+        });
+    });
+}
+function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character];
+    });
+}
+function renderResultsAdminSummary() {
+    var container = document.getElementById('results-admin-summary');
+    if (!container) return;
+    if (!resultsData.length) {
+        container.innerHTML = '<p style="font-size:0.85em;color:#888;margin-top:10px;">لا توجد نتائج مستوردة حالياً.</p>';
+        return;
+    }
+    var preferredFields = ['الطالب بالكود','الاسم','السنة','نسبة السرد','نسبة الشفوي','نسبة العربي','نسبة الحساب','المجموع الكلي العربي والحساب','المجموع الكلي للقرآن'];
+    var allFields = Object.keys(resultsData[0].fields || {});
+    var sampleFields = preferredFields.concat(allFields.filter(function(f){ return preferredFields.indexOf(f) === -1; }));
+    var previewRows = resultsData.slice(0, 8);
+    var html = "<p style=\"font-size:0.88em; color:#555; margin-top:12px;\">📌 عدد النتائج المخزنة حالياً: <strong>".concat(resultsData.length, "</strong> — يتم عرض بيانات الطالب بالكود ودرجات القرآن المطلوبة.</p>");
+    html += "<div class=\"table-responsive results-preview-wrap\"><table><thead><tr>";
+    sampleFields.forEach(function (f) { html += "<th>".concat(f, "</th>"); });
+    html += "<th>كود النتيجة</th></tr></thead><tbody>";
+    previewRows.forEach(function (r) {
+        html += "<tr>";
+        sampleFields.forEach(function (f) {
+            var rawValue;
+            if (f === 'الطالب بالكود') rawValue = getResultStudentCode_(r);
+            else if (f === 'المجموع الكلي العربي والحساب') rawValue = getMonthlyFieldValue_(r.fields || {}, ['المجموع الكلي عربي والحساب','المجموع الكلي العربي والحساب','المجموع الكلي للعربي والحساب','مجموع الكلي عربي والحساب','مجموع الكلي العربي والحساب','مجموع العربي والحساب']);
+            else rawValue = (r.fields || {})[f];
+            var displayValue = isMonthlyPercentageField_(f) ? formatMonthlyPercentage_(rawValue) : (rawValue == null ? '' : String(rawValue));
+            html += "<td>".concat(escapeHtml(displayValue), "</td>");
+        });
+        html += "<td><span class=\"badge badge-blue\">".concat(escapeHtml(r.code || ''), "</span></td></tr>");
+    });
+    html += "</tbody></table></div>";
+    if (resultsData.length > previewRows.length) {
+        html += "<p style=\"font-size:0.8em;color:#888;\">...وعدد ".concat(resultsData.length - previewRows.length, " نتيجة أخرى</p>");
+    }
+    container.innerHTML = html;
+}
+function getStudentByLoginCode(code) {
+    var normalized = String(code || '').trim().toUpperCase();
+    return studentsData.find(function (s) { return String(s.loginCode || '').trim().toUpperCase() === normalized; });
+}
+function formatStudentDate(iso) {
+    if (!iso)
+        return '';
+    var parts = String(iso).split('-');
+    return parts.length === 3 ? "".concat(parts[2], "/").concat(parts[1], "/").concat(parts[0]) : iso;
+}
+function getCurrentLocalISODate() {
+    var tzoffset = (new Date()).getTimezoneOffset() * 60000;
+    return new Date(Date.now() - tzoffset).toISOString().slice(0, 10);
+}
+function getStudentPortalStats(student) {
+    var today = getCurrentLocalISODate();
+    var className = student.className;
+    var dailyMax = getDailyMax(className);
+    var todayRec = dailyRecords.find(function (r) {
+        return r.className === className && r.studentName === student.name && r.dateISO === today;
+    });
+    var weekKey = getWeekKey(today);
+    var weekRecords = dailyRecords.filter(function (r) {
+        return r.className === className && r.studentName === student.name && r.dateISO && getWeekKey(r.dateISO) === weekKey;
+    });
+    var weekTotal = weekRecords.reduce(function (sum, r) { return sum + getDailyTotal(r); }, 0);
+    var weekAverage = (weekTotal / 5).toFixed(1);
+    var d = new Date(today + 'T00:00:00');
+    var month = d.getMonth();
+    var year = d.getFullYear();
+    var monthRecords = dailyRecords.filter(function (r) {
+        if (r.className !== className || r.studentName !== student.name || !r.dateISO)
+            return false;
+        var rd = new Date(r.dateISO + 'T00:00:00');
+        return rd.getMonth() === month && rd.getFullYear() === year;
+    });
+    var monthTotal = monthRecords.reduce(function (sum, r) { return sum + getDailyTotal(r); }, 0);
+    // متوسط الشهر يُحسب على جميع أيام الدراسة في الشهر (الأحد إلى الخميس)،
+    // وليس على عدد الأيام التي تم تسجيلها فقط. مثال: تسجيل يوم واحد فقط
+    // بدرجة 60 في شهر به 20 يوم دراسة = 3 / 60.
+    var monthWorkingDays = getMonthWorkingDays(year, month);
+    var monthAverage = monthWorkingDays.length ? (monthTotal / monthWorkingDays.length).toFixed(1) : '0';
+    var attendanceDays = [];
+    var _loop_2 = function (i) {
+        var dd = new Date(today + 'T00:00:00');
+        dd.setDate(dd.getDate() - i);
+        var tzoffset = dd.getTimezoneOffset() * 60000;
+        var iso = new Date(dd.getTime() - tzoffset).toISOString().slice(0, 10);
+        var rec = dailyRecords.find(function (r) {
+            return r.className === className && r.studentName === student.name && r.dateISO === iso;
+        });
+        attendanceDays.push({
+            iso: iso,
+            rec: rec,
+            status: !rec ? 'pending' : Number(rec.attendance) > 0 ? 'present' : 'absent'
+        });
+    };
+    for (var i = 19; i >= 0; i--) {
+        _loop_2(i);
+    }
+    return { today: today, dailyMax: dailyMax, todayRec: todayRec, weekRecords: weekRecords, weekTotal: weekTotal, weekAverage: weekAverage, monthRecords: monthRecords, monthTotal: monthTotal, monthAverage: monthAverage, attendanceDays: attendanceDays };
+}
+function showTajweedHigh(studentName, score) {
+    showSiteModal('⭐ تميّز في التجويد', "<div style=\"text-align:center;font-size:1.05em;line-height:2;\"><strong>".concat(studentName, "</strong><br>\u062D\u0635\u0644 \u0639\u0644\u0649 \u062F\u0631\u062C\u0629 \u0639\u0627\u0644\u064A\u0629 \u0641\u064A \u0627\u0644\u062A\u062C\u0648\u064A\u062F: <strong style=\"color:var(--accent-gold-dark);\">").concat(score, " / 10</strong> \u2B50</div>"), '<button type="button" class="action-btn btn-save" onclick="closeSiteModal()">حسناً</button>');
+}
+function studentEscapeHtml_(value){
+    return String(value == null ? '' : value).replace(/[&<>"']/g,function(m){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]);});
+}
+function studentBehaviorReasonText_(record){
+    if(!record) return '';
+    var direct=String(record.behaviorReasonsText || '').trim();
+    if(direct) return direct;
+    var counts=record.behaviorReasons || {};
+    if(typeof DAILY_BEHAVIOR_REASONS === 'undefined') return '';
+    return DAILY_BEHAVIOR_REASONS.filter(function(r){return (parseInt(counts[r.key],10)||0)>0;}).map(function(r){
+        var n=parseInt(counts[r.key],10)||0;
+        return r.label+' ×'+n+' (-'+(n*r.points)+')';
+    }).join('، ');
+}
+function studentBehaviorDetailMarkup_(record){
+    var score=Number(record && record.behavior != null ? record.behavior : 10);
+    var reason=studentBehaviorReasonText_(record);
+    if(!reason && score>=10) return '<div style="font-size:.78em;color:var(--success-color);margin-top:5px;">لا يوجد خصم — الدرجة كاملة</div>';
+    return '<div class="student-behavior-deduction" style="font-size:.78em;color:var(--danger-color);margin-top:5px;font-weight:700;">'+
+      (reason ? 'سبب الخصم: '+studentEscapeHtml_(reason) : 'تم خصم '+Math.max(0,10-score)+' درجات من السلوك')+'</div>';
+}
+function studentBehaviorHistoryMarkup_(records){
+    var rows=(records||[]).filter(function(r){return r && (studentBehaviorReasonText_(r) || Number(r.behavior||10)<10);}).sort(function(a,b){return String(b.dateISO||'').localeCompare(String(a.dateISO||''));});
+    if(!rows.length) return '<div class="student-portal-section"><h4>📋 سجل السلوك والخصومات</h4><p style="text-align:center;color:var(--success-color);">لا توجد خصومات سلوكية مسجلة خلال الفترة الحالية.</p></div>';
+    return '<div class="student-portal-section"><h4>📋 سجل السلوك والخصومات</h4>'+rows.slice(0,31).map(function(r){
+      var score=Number(r.behavior != null ? r.behavior : 10), reason=studentBehaviorReasonText_(r);
+      return '<div class="result-field-card" style="border-right:4px solid var(--danger-color);margin-bottom:8px;">'+
+        '<div class="result-field-label">'+studentEscapeHtml_(formatStudentDate(r.dateISO))+'</div>'+
+        '<div class="result-field-value" style="color:var(--danger-color);">السلوك: '+score+' / 10</div>'+
+        '<div style="font-size:.8em;color:var(--danger-color);margin-top:4px;">'+studentEscapeHtml_(reason || ('تم خصم '+Math.max(0,10-score)+' درجات'))+'</div></div>';
+    }).join('')+'</div>';
+}
+function showStudentBehaviorReason_(dateValue, scoreValue, encodedReason) {
+    var reason = '';
+    try { reason = decodeURIComponent(encodedReason || ''); } catch (_) { reason = encodedReason || ''; }
+    var score = Number(scoreValue);
+    var body = '<div class="student-behavior-reason-dialog">' +
+      '<div class="student-behavior-reason-score">السلوك: <strong>' + (Number.isFinite(score) ? score : 0) + ' / 10</strong></div>' +
+      '<div class="student-behavior-reason-date">التاريخ: ' + studentEscapeHtml_(formatStudentDate(dateValue || '')) + '</div>' +
+      '<div class="student-behavior-reason-text">' + studentEscapeHtml_(reason || 'تم خصم درجات من السلوك دون تسجيل سبب تفصيلي.') + '</div>' +
+      '</div>';
+    showSiteModal('📋 سبب خصم السلوك', body, '<button type="button" class="action-btn btn-save" onclick="closeSiteModal()">إغلاق</button>');
+}
+function renderStudentPortalGradeTable_(area, stats) {
+    if (!area || !stats) return;
+    function tableMarkup(records, title, emptyText) {
+        records = (records || []).slice().sort(function(a, b) { return String(a.dateISO || '').localeCompare(String(b.dateISO || '')); });
+        var rows = records.map(function(record) {
+            var reason = studentBehaviorReasonText_(record);
+            var behavior = Number(record.behavior != null ? record.behavior : 0);
+            var reasonButton = (reason || behavior < 10) ?
+              '<button type="button" class="student-behavior-reason-btn" title="عرض سبب خصم السلوك" onclick="showStudentBehaviorReason_(\'' +
+              String(record.dateISO || '').replace(/'/g, '') + '\',' + behavior + ',\'' +
+              encodeURIComponent(reason || '').replace(/'/g, '%27') + '\')">ⓘ</button>' : '';
+            return '<tr>' +
+              '<td>' + studentEscapeHtml_(formatStudentDate(record.dateISO || '')) + '</td>' +
+              '<td>' + Number(record.attendance || 0) + ' / 10</td>' +
+              '<td><span class="student-behavior-grade">' + behavior + ' / 10</span>' + reasonButton + '</td>' +
+              '<td>' + Number(record.homework || 0) + ' / 10</td>' +
+              '<td>' + Number(record.newLesson || 0) + ' / 10</td>' +
+              '<td>' + Number(record.oldRevision || 0) + ' / 10</td>' +
+              '<td>' + Number(record.recitation || 0) + ' / 10</td>' +
+              '<td>' + Number(record.tajweed || 0) + ' / 10</td>' +
+              '<td><strong>' + getDailyTotal(record) + ' / ' + stats.dailyMax + '</strong></td>' +
+              '</tr>';
+        }).join('');
+        if (!rows) rows = '<tr><td colspan="9" class="student-empty-grade-row">' + emptyText + '</td></tr>';
+        return '<section class="student-portal-section student-full-grade-section">' +
+          '<h4>' + title + '</h4>' +
+          '<div class="table-responsive student-full-grade-table"><table><thead><tr>' +
+          '<th>التاريخ</th><th>الحضور</th><th>السلوك</th><th>الواجب</th><th>الجديد</th><th>الماضي</th><th>التلاوة</th><th>التجويد</th><th>المجموع</th>' +
+          '</tr></thead><tbody>' + rows + '</tbody></table></div></section>';
+    }
+    var weekTable = tableMarkup(stats.weekRecords, '📅 درجات الأسبوع الحالي', 'لا توجد درجات مسجلة خلال الأسبوع الحالي.');
+    var monthTable = tableMarkup(stats.monthRecords, '📊 درجات الشهر الحالي', 'لا توجد درجات مسجلة خلال الشهر الحالي.');
+    area.insertAdjacentHTML('beforeend', weekTable + monthTable);
+}
+function studentLogin() {
+    var input = document.getElementById('studentLoginCode');
+    var code = input ? input.value.trim().toUpperCase() : '';
+    if (!code) return studentLoginLegacy();
+    if (localIsAvailable()) {
+        return window.MajdLocalDataAPI.findResultByCode(code).then(function(result) {
+            if (result) {
+                var area = document.getElementById('studentPortalArea');
+                if (area) {
+                    renderMonthlyResultCards(result, isPreparatoryResult_(result));
+                    showMessage('student-login-msg', 'تم فتح نتيجة الشهر بالكود ✅', 'success');
+                    return;
+                }
+            }
+            return studentLoginLegacy();
+        }).catch(function(err) {
+            console.warn('تعذر البحث عن كود النتيجة، سيتم تجربة كود الطالب العادي:', err);
+            return studentLoginLegacy();
+        });
+    }
+    var localResult = resultsData.find(function(r) {
+        return String(r.code || '').toUpperCase() === code || getResultStudentCode_(r) === code;
+    });
+    if (localResult) {
+        renderMonthlyResultCards(localResult, isPreparatoryResult_(localResult));
+        showMessage('student-login-msg', 'تم فتح نتيجة الشهر بالكود ✅', 'success');
+        return;
+    }
+    return studentLoginLegacy();
+}
+function studentLoginLegacy() {
+    return __awaiter(this, void 0, void 0, function () {
+        var input, code, area, student, stats, todayValue, todayAttendance, html, weekDayOrder, weekDayScores, sortedMonthRecords, monthLabels, monthScores;
+        var _a, _b;
+        return __generator(this, function (_c) {
+            switch (_c.label) {
+                case 0:
+                    input = document.getElementById('studentLoginCode');
+                    code = input.value.trim().toUpperCase();
+                    area = document.getElementById('studentPortalArea');
+                    area.innerHTML = '';
+                    if (!code)
+                        return [2 /*return*/, showMessage('student-login-msg', 'اكتب كود تسجيل الدخول أولاً', 'error')];
+                    student = getStudentByLoginCode(code);
+                    if (!(!student && localIsAvailable())) return [3 /*break*/, 2];
+                    return [4 /*yield*/, window.MajdLocalDataAPI.findStudentByLoginCode(code)];
+                case 1:
+                    student = _c.sent();
+                    _c.label = 2;
+                case 2:
+                    if (!student) {
+                        return [2 /*return*/, showMessage('student-login-msg', 'الكود غير صحيح أو غير موجود، تأكد من الكود الذي أعطته لك الإدارة', 'error')];
+                    }
+                    stats = getStudentPortalStats(student);
+                    todayValue = stats.todayRec ? "".concat(getDailyTotal(stats.todayRec), " / ").concat(stats.dailyMax) : 'لم تُرصد بعد';
+                    todayAttendance = stats.todayRec ? (Number(stats.todayRec.attendance) > 0 ? 'حاضر' : 'غائب') : '—';
+                    html = "\n    <div class=\"result-student-title\">".concat(student.name, "</div>\n    <div class=\"student-readonly-note\">\uD83D\uDD12 \u0647\u0630\u0647 \u0635\u0641\u062D\u0629 \u0639\u0631\u0636 \u0641\u0642\u0637 \u2014 \u0644\u0627 \u064A\u0645\u0643\u0646 \u0644\u0644\u0637\u0627\u0644\u0628 \u062A\u0639\u062F\u064A\u0644 \u0623\u0648 \u062D\u0630\u0641 \u0623\u064A \u062F\u0631\u062C\u0629 \u0623\u0648 \u062D\u0636\u0648\u0631.</div>\n\n    <div style=\"text-align:center;font-size:.85em;color:#666;margin-bottom:10px;\">\n      \u0627\u0644\u0635\u0641: <strong style=\"color:var(--primary-dark);\">").concat(student.className, "</strong>\n    </div>\n\n    <div class=\"student-portal-summary\">\n      <div class=\"student-portal-stat\"><div class=\"label\">\u062F\u0631\u062C\u0629 \u0627\u0644\u064A\u0648\u0645</div><div class=\"value\">").concat(todayValue, "</div></div>\n      <div class=\"student-portal-stat\"><div class=\"label\">\u0645\u062A\u0648\u0633\u0637 \u0627\u0644\u0623\u0633\u0628\u0648\u0639</div><div class=\"value\">").concat(stats.weekAverage, " / ").concat(stats.dailyMax, "</div></div>\n      <div class=\"student-portal-stat\"><div class=\"label\">\u0645\u062A\u0648\u0633\u0637 \u0627\u0644\u0634\u0647\u0631</div><div class=\"value\">").concat(stats.monthAverage, " / ").concat(stats.dailyMax, "</div></div>\n    </div>\n\n    <div class=\"student-portal-section\">\n      <h4>\uD83D\uDCDD \u062A\u0641\u0627\u0635\u064A\u0644 \u0627\u0644\u064A\u0648\u0645 \u2014 ").concat(formatStudentDate(stats.today), "</h4>\n      <div class=\"result-field-card\">\n        <div class=\"result-field-label\">\u0627\u0644\u062D\u0636\u0648\u0631</div>\n        <div class=\"result-field-value\">").concat(todayAttendance, "</div>\n      </div>\n      ").concat(stats.todayRec ? "\n      <div class=\"result-field-card\">\n        <div class=\"result-field-label\">\u0627\u0644\u0633\u0644\u0648\u0643</div>\n        <div class=\"result-field-value\">".concat((_a = stats.todayRec.behavior) !== null && _a !== void 0 ? _a : 0, " / 10</div>\n        ").concat(studentBehaviorDetailMarkup_(stats.todayRec), "\n      </div>\n      <div class=\"result-field-card\">\n        <div class=\"result-field-label\">\uD83D\uDCD6 \u0627\u0644\u062A\u062C\u0648\u064A\u062F \u2014 \u062E\u0627\u0631\u062C \u0627\u0644\u0645\u062C\u0645\u0648\u0639</div>\n        <div class=\"result-field-value\">").concat((_b = stats.todayRec.tajweed) !== null && _b !== void 0 ? _b : 0, " / 10 ").concat(Number(stats.todayRec.tajweed || 0) >= 9 ? '★' : '', "</div>\n      </div>\n      <div class=\"result-field-card\">\n        <div class=\"result-field-label\">\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u064A\u0648\u0645</div>\n        <div class=\"result-field-value\">").concat(getDailyTotal(stats.todayRec), " / ").concat(stats.dailyMax, "</div>\n      </div>") : '<p style="text-align:center;color:#888;">لا توجد درجة مسجلة لهذا اليوم حتى الآن.</p>', "\n    </div>").concat(studentBehaviorHistoryMarkup_(stats.monthRecords), "\n\n    <div class=\"student-portal-section\">\n      <h4>\uD83D\uDCCA \u0627\u0644\u0623\u0633\u0628\u0648\u0639 \u0627\u0644\u062D\u0627\u0644\u064A</h4>\n      <div class=\"result-field-card\">\n        <div class=\"result-field-label\">\u0639\u062F\u062F \u0623\u064A\u0627\u0645 \u0627\u0644\u0631\u0635\u062F</div>\n        <div class=\"result-field-value\">").concat(stats.weekRecords.length, "</div>\n      </div>\n      <div class=\"result-field-card\">\n        <div class=\"result-field-label\">\u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u0623\u0633\u0628\u0648\u0639</div>\n        <div class=\"result-field-value\">").concat(stats.weekTotal, "</div>\n      </div>\n      <div class=\"result-field-card\">\n        <div class=\"result-field-label\">\u0645\u062A\u0648\u0633\u0637 \u0627\u0644\u0623\u0633\u0628\u0648\u0639</div>\n        <div class=\"result-field-value\">").concat(stats.weekAverage, " / ").concat(stats.dailyMax, "</div>\n      </div>\n      <div class=\"table-responsive student-report-table\"><table><thead><tr><th>\u0627\u0644\u064A\u0648\u0645</th><th>\u0627\u0644\u062F\u0631\u062C\u0629</th><th>\u0627\u0644\u062A\u062C\u0648\u064A\u062F</th><th>\u0627\u0644\u0645\u062C\u0645\u0648\u0639</th></tr></thead><tbody>\n        ").concat(["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"].map(function (day) { var _a; var rec = stats.weekRecords.find(function (r) { return r.dayName === day; }); return "<tr><td>".concat(day, "</td><td>").concat(rec ? getDailyTotal(rec) : '-', "</td><td>").concat(rec ? ((_a = rec.tajweed) !== null && _a !== void 0 ? _a : 0) : '-', "</td><td>").concat(rec ? "".concat(getDailyTotal(rec), " / ").concat(stats.dailyMax) : '-', "</td></tr>"); }).join(''), "\n      </tbody></table></div>\n      <div style=\"margin-top:10px;\">\n        <canvas id=\"studentWeekChart\" height=\"180\"></canvas>\n      </div>\n    </div>\n\n    <div class=\"student-portal-section\">\n      <h4>\uD83D\uDCC5 \u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u062D\u0627\u0644\u064A</h4>\n      <div class=\"result-field-card\">\n        <div class=\"result-field-label\">\u0639\u062F\u062F \u0623\u064A\u0627\u0645 \u0627\u0644\u0631\u0635\u062F</div>\n        <div class=\"result-field-value\">").concat(stats.monthRecords.length, "</div>\n      </div>\n      <div class=\"result-field-card\">\n        <div class=\"result-field-label\">\u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u0634\u0647\u0631</div>\n        <div class=\"result-field-value\">").concat(stats.monthTotal, "</div>\n      </div>\n      <div class=\"result-field-card\">\n        <div class=\"result-field-label\">\u0645\u062A\u0648\u0633\u0637 \u0627\u0644\u0634\u0647\u0631</div>\n        <div class=\"result-field-value\">").concat(stats.monthAverage, " / ").concat(stats.dailyMax, "</div>\n      </div>\n      <div class=\"table-responsive student-report-table\"><table><thead><tr><th>\u0627\u0644\u062A\u0627\u0631\u064A\u062E</th><th>\u0627\u0644\u062F\u0631\u062C\u0629</th><th>\u0627\u0644\u062A\u062C\u0648\u064A\u062F</th><th>\u0627\u0644\u0645\u062C\u0645\u0648\u0639</th></tr></thead><tbody>\n        ").concat(__spreadArray([], __read(stats.monthRecords), false).sort(function (a, b) { return a.dateISO.localeCompare(b.dateISO); }).map(function (rec) { var _a; return "<tr><td>".concat(formatStudentDate(rec.dateISO), "</td><td>").concat(getDailyTotal(rec), "</td><td>").concat((_a = rec.tajweed) !== null && _a !== void 0 ? _a : 0, "</td><td>").concat(getDailyTotal(rec), " / ").concat(stats.dailyMax, "</td></tr>"); }).join(''), "\n      </tbody></table></div>\n      <div style=\"margin-top:10px;\">\n        <canvas id=\"studentMonthChart\" height=\"180\"></canvas>\n      </div>\n    </div>\n\n    <div class=\"student-portal-section\">\n      <h4>\uD83D\uDCCB \u0627\u0644\u062D\u0636\u0648\u0631 \u0648\u0627\u0644\u063A\u064A\u0627\u0628 \u2014 \u0622\u062E\u0631 20 \u064A\u0648\u0645</h4>\n      <div class=\"student-attendance-grid\">\n        ").concat(stats.attendanceDays.map(function (day) {
+                        var statusText = day.status === 'present' ? 'حاضر ✓' : day.status === 'absent' ? 'غائب ✗' : '—';
+                        var cls = day.status;
+                        return "<div class=\"student-attendance-day ".concat(cls, "\">\n            <div>").concat(formatStudentDate(day.iso).slice(0, 5), "</div>\n            <strong>").concat(statusText, "</strong>\n          </div>");
+                    }).join(''), "\n      </div>\n    </div>\n  ");
+                    area.innerHTML = html;
+                    renderStudentPortalGradeTable_(area, stats);
+                    weekDayOrder = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
+                    weekDayScores = weekDayOrder.map(function (dayName) {
+                        var rec = stats.weekRecords.find(function (r) { return r.dayName === dayName; });
+                        return rec ? getDailyTotal(rec) : 0;
+                    });
+                    renderBarChart('studentWeekChart', function (c) { return studentWeekChartInstance = c; }, function () { return studentWeekChartInstance; }, weekDayOrder, weekDayScores, 'الدرجة اليومية');
+                    sortedMonthRecords = __spreadArray([], __read(stats.monthRecords), false).sort(function (a, b) { return a.dateISO.localeCompare(b.dateISO); });
+                    monthLabels = sortedMonthRecords.map(function (r) { return formatStudentDate(r.dateISO).slice(0, 5); });
+                    monthScores = sortedMonthRecords.map(function (r) { return getDailyTotal(r); });
+                    renderBarChart('studentMonthChart', function (c) { return studentMonthChartInstance = c; }, function () { return studentMonthChartInstance; }, monthLabels, monthScores, 'الدرجة اليومية', 'rgba(21, 101, 192, 0.65)');
+                    showMessage('student-login-msg', 'تم تسجيل الدخول بنجاح، هذه بياناتك فقط ✅', 'success');
+                    return [2 /*return*/];
+            }
+        });
+    });
+}
+function getVisibleResultElement_(id) {
+    var all = document.querySelectorAll('#' + id);
+    for (var i = 0; i < all.length; i++) {
+        var el = all[i];
+        if (el && el.offsetParent !== null) return el;
+    }
+    return all.length ? all[all.length - 1] : null;
+}
+async function lookupResultByCode(preparatoryOnly) {
+  preparatoryOnly = !!preparatoryOnly;
+  var inputId = preparatoryOnly ? 'preparatoryResultCodeInput' : 'studentResultCodeInput';
+  var displayId = preparatoryOnly ? 'preparatoryResultDisplayArea' : 'studentResultDisplayArea';
+  var input = document.getElementById(inputId), displayArea = document.getElementById(displayId);
+  var code = String(input && input.value || '').trim().toUpperCase();
+  if (displayArea) displayArea.innerHTML = '';
+  if (!code) return showMessage('results-msg', preparatoryOnly ? 'من فضلك اكتب كود التمهيدي أولاً' : 'من فضلك اكتب كود الطالب أولاً', 'error');
+
+  // السرعة أولاً: ابحث في النتائج الموجودة بالفعل داخل الصفحة قبل أي طلب localdata.
+  var localCandidates = (resultsData || []).filter(function(r){ return isPreparatoryResult_(r) === preparatoryOnly; });
+  var result = localCandidates.find(function(r){
+    var candidates = [r.code, r.studentCode, getResultStudentCode_(r)];
+    var f = r.fields || {};
+    Object.keys(f).forEach(function(k){
+      var nk = normalizeExcelHeaderKey_(k);
+      if (nk === 'الطالببالكود' || nk === 'كودالطالب' || nk === 'كودتسجيلالدخول' || nk === 'الكود' || nk === 'كودالنتيجه') candidates.push(f[k]);
+    });
+    return candidates.some(function(v){ return String(v == null ? '' : v).trim().toUpperCase() === code; });
+  });
+  if (result) {
+    renderMonthlyResultCards(result, preparatoryOnly);
+    return showMessage('results-msg', 'تم العثور على النتيجة بنجاح ✅', 'success');
+  }
+
+  // ثم نبحث في localdata مباشرة بالكود، بدون تحميل كل النتائج.
+  try {
+    if (localIsAvailable()) result = await window.MajdLocalDataAPI.findResultByCode(code);
+    if (result && isPreparatoryResult_(result) !== preparatoryOnly) result = null;
+    if (!result && typeof studentsData !== 'undefined') {
+      var student = (studentsData || []).find(function(st){ return String(st.loginCode || '').trim().toUpperCase() === code; });
+      if (student) result = localCandidates.find(function(r){ return normalizePersonNameForMatch(getResultStudentName(r.fields || {})) === normalizePersonNameForMatch(student.name); });
+    }
+    if (!result) return showMessage('results-msg', preparatoryOnly ? 'الكود غير صحيح أو لا توجد نتيجة تمهيدي بهذا الكود' : 'الكود غير صحيح أو لا توجد نتيجة للطلاب بهذا الكود', 'error');
+    renderMonthlyResultCards(result, preparatoryOnly);
+    showMessage('results-msg', 'تم العثور على النتيجة بنجاح ✅', 'success');
+  } catch (e) {
+    console.error(e);
+    showMessage('results-msg', 'تعذر الاتصال بالنتائج في localdata: ' + (e.message || e), 'error');
+  }
+}
+
+/* -------- 1) نسخة درجات الرصد اليومي (كل السنين) -------- */
+var gradesHeaderMap = [
+    ['المعرف', 'id'], ['المدرس', 'teacherName'], ['الصف', 'className'], ['التاريخ', 'dateISO'], ['اليوم', 'dayName'],
+    ['اسم الطالب', 'studentName'], ['الحضور', 'attendance'], ['السلوك', 'behavior'], ['سبب خصم السلوك', 'behaviorReasonsText'], ['الجديد', 'newLesson'], ['مقرر الجديد اليوم', 'newTopicToday'], ['مقرر الجديد الذي تم تسميعه', 'newTopicRecited'],
+    ['الماضي', 'oldRevision'], ['مقرر الماضي اليوم', 'oldTopicToday'], ['مقرر الماضي الذي تم تسميعه', 'oldTopicRecited'], ['التلاوة', 'recitation'], ['مقرر التلاوة اليوم', 'recitationTopicToday'], ['مقرر التلاوة الذي تم تسميعه', 'recitationTopicRecited'],
+    ['الواجب', 'homework'], ['التجويد', 'tajweed']
+];
+function exportAllGradesToExcel() {
+    if (!dailyRecords.length)
+        return showMessage('app-msg', 'لا توجد أي درجات مسجلة لتصديرها', 'error');
+    var sorted = __spreadArray([], __read(dailyRecords), false).sort(function (a, b) { return String(a.dateISO).localeCompare(String(b.dateISO)); });
+    exportJsonToExcel(sorted, gradesHeaderMap, "\u0646\u0633\u062E\u0629_\u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629_\u0627\u0644\u062F\u0631\u062C\u0627\u062A_".concat(new Date().toISOString().slice(0, 10)));
+    showMessage('app-msg', "\u062A\u0645 \u062A\u0635\u062F\u064A\u0631 ".concat(sorted.length, " \u062F\u0631\u062C\u0629 (\u0643\u0644 \u0627\u0644\u0633\u0646\u064A\u0646) \u0628\u0646\u062C\u0627\u062D \uD83D\uDCCA"), 'success');
+}
+function importGradesFromExcel(event) {
+    return __awaiter(this, void 0, void 0, function () {
+        var file, rows, imported, confirmed, dailyRecords_1, dailyRecords_1_1, r, e_39_1, err_3;
+        var e_39, _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    file = event.target.files[0];
+                    if (!file)
+                        return [2 /*return*/];
+                    _b.label = 1;
+                case 1:
+                    _b.trys.push([1, 12, , 13]);
+                    return [4 /*yield*/, readExcelFile(file)];
+                case 2:
+                    rows = _b.sent();
+                    if (!rows.length) {
+                        showMessage('app-msg', 'الملف فارغ أو غير صالح', 'error');
+                        event.target.value = '';
+                        return [2 /*return*/];
+                    }
+                    imported = mapRowsToObjects(rows, gradesHeaderMap).map(function (r) { return (__assign(__assign({}, r), { attendance: r.attendance === '' ? 0 : Number(r.attendance), behavior: r.behavior === '' ? 0 : Number(r.behavior), tajweed: r.tajweed === '' || r.tajweed == null ? 0 : Number(r.tajweed), oldRevision: r.oldRevision === '' ? 0 : Number(r.oldRevision), newLesson: r.newLesson === '' ? 0 : Number(r.newLesson), recitation: r.recitation === '' ? 0 : Number(r.recitation), homework: r.homework === '' ? 0 : Number(r.homework), recitation1: r.recitation1 === '' || r.recitation1 == null ? 0 : Number(r.recitation1), recitation2: r.recitation2 === '' || r.recitation2 == null ? 0 : Number(r.recitation2), recitation3: r.recitation3 === '' || r.recitation3 == null ? 0 : Number(r.recitation3), recitation4: r.recitation4 === '' || r.recitation4 == null ? 0 : Number(r.recitation4), id: r.id || dailyStableRecordId_(r.studentId || dailyStudentId_(r.studentName, r.className), r.className, r.dateISO), studentId: r.studentId || dailyStudentId_(r.studentName, r.className) })); });
+                    return [4 /*yield*/, siteConfirm('📂 استعادة الدرجات من النسخة الاحتياطية', "\u0633\u064A\u062A\u0645 \u0627\u0633\u062A\u0628\u062F\u0627\u0644 \u0643\u0644 \u0627\u0644\u062F\u0631\u062C\u0627\u062A \u0627\u0644\u062D\u0627\u0644\u064A\u0629 (".concat(dailyRecords.length, " \u0633\u062C\u0644) \u0628\u0639\u062F\u062F ").concat(imported.length, " \u0633\u062C\u0644 \u0645\u0646 \u0645\u0644\u0641 \u0627\u0644\u0625\u0643\u0633\u0644. \u0647\u0644 \u062A\u0631\u064A\u062F \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629\u061F"), 'استعادة الدرجات', true)];
+                case 3:
+                    confirmed = _b.sent();
+                    if (!confirmed) {
+                        event.target.value = '';
+                        return [2 /*return*/];
+                    }
+                    dailyRecords = imported;
+                    memoryStorage.setItem('dailyRecords', JSON.stringify(dailyRecords));
+                    if (!localIsAvailable()) return [3 /*break*/, 11];
+                    _b.label = 4;
+                case 4:
+                    _b.trys.push([4, 9, 10, 11]);
+                    dailyRecords_1 = __values(dailyRecords), dailyRecords_1_1 = dailyRecords_1.next();
+                    _b.label = 5;
+                case 5:
+                    if (!!dailyRecords_1_1.done) return [3 /*break*/, 8];
+                    r = dailyRecords_1_1.value;
+                    return [4 /*yield*/, window.MajdLocalDataAPI.collection("dailyRecords").doc(r.id.toString()).set(r)];
+                case 6:
+                    _b.sent();
+                    _b.label = 7;
+                case 7:
+                    dailyRecords_1_1 = dailyRecords_1.next();
+                    return [3 /*break*/, 5];
+                case 8: return [3 /*break*/, 11];
+                case 9:
+                    e_39_1 = _b.sent();
+                    e_39 = { error: e_39_1 };
+                    return [3 /*break*/, 11];
+                case 10:
+                    try {
+                        if (dailyRecords_1_1 && !dailyRecords_1_1.done && (_a = dailyRecords_1.return)) _a.call(dailyRecords_1);
+                    }
+                    finally { if (e_39) throw e_39.error; }
+                    return [7 /*endfinally*/];
+                case 11:
+                    populateWeeks();
+                    renderDailyTable();
+                    renderAttendanceTable();
+                    renderClassStatusTable();
+                    renderWeeklyTable();
+                    renderMonthlyReport();
+                    renderManagerView();
+                    showMessage('app-msg', "\u062A\u0645\u062A \u0627\u0633\u062A\u0639\u0627\u062F\u0629 ".concat(imported.length, " \u062F\u0631\u062C\u0629 \u0628\u0646\u062C\u0627\u062D \uD83C\uDF89"), 'success');
+                    return [3 /*break*/, 13];
+                case 12:
+                    err_3 = _b.sent();
+                    console.error(err_3);
+                    showMessage('app-msg', 'حدث خطأ أثناء قراءة ملف الإكسل، تأكد أنه نفس الملف المُصدَّر من هذه الصفحة', 'error');
+                    return [3 /*break*/, 13];
+                case 13:
+                    event.target.value = '';
+                    return [2 /*return*/];
+            }
+        });
+    });
+}
+/* -------- 2) نسخة بيانات المدرسين -------- */
+var teachersHeaderMap = [
+    ['المعرف', 'id'], ['اسم المستخدم', 'username'], ['كلمة المرور', 'password'], ['الصف المسؤول عنه', 'assignedClass'], ['المركز', 'center']
+];
+function exportTeachersToExcel() {
+    if (!teachersData.length)
+        return showMessage('app-msg', 'لا توجد بيانات مدرسين لتصديرها', 'error');
+    var sorted = __spreadArray([], __read(teachersData), false).sort(function (a, b) { return a.username.localeCompare(b.username, 'ar'); });
+    exportJsonToExcel(sorted, teachersHeaderMap, "\u0646\u0633\u062E\u0629_\u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629_\u0627\u0644\u0645\u062F\u0631\u0633\u064A\u0646_".concat(new Date().toISOString().slice(0, 10)));
+    showMessage('app-msg', "\u062A\u0645 \u062A\u0635\u062F\u064A\u0631 ".concat(sorted.length, " \u0645\u062F\u0631\u0633/\u0629 \u0628\u0646\u062C\u0627\u062D \uD83D\uDCCA"), 'success');
+}
+function importTeachersFromExcel(event) {
+    return __awaiter(this, void 0, void 0, function () {
+        var file, rows, imported, confirmed, teachersData_1, teachersData_1_1, t, e_40_1, err_4;
+        var e_40, _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    file = event.target.files[0];
+                    if (!file)
+                        return [2 /*return*/];
+                    _b.label = 1;
+                case 1:
+                    _b.trys.push([1, 12, , 13]);
+                    return [4 /*yield*/, readExcelFile(file)];
+                case 2:
+                    rows = _b.sent();
+                    if (!rows.length) {
+                        showMessage('app-msg', 'الملف فارغ أو غير صالح', 'error');
+                        event.target.value = '';
+                        return [2 /*return*/];
+                    }
+                    imported = mapRowsToObjects(rows, teachersHeaderMap).map(function (r) { return (__assign(__assign({}, r), { id: r.id || Date.now().toString() + Math.random().toString(36).substr(2, 4) })); });
+                    return [4 /*yield*/, siteConfirm('📂 استعادة بيانات المدرسين من النسخة الاحتياطية', "\u0633\u064A\u062A\u0645 \u0627\u0633\u062A\u0628\u062F\u0627\u0644 \u0643\u0644 \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u062F\u0631\u0633\u064A\u0646 \u0627\u0644\u062D\u0627\u0644\u064A\u0629 (".concat(teachersData.length, ") \u0628\u0639\u062F\u062F ").concat(imported.length, " \u0645\u0646 \u0645\u0644\u0641 \u0627\u0644\u0625\u0643\u0633\u0644. \u0647\u0644 \u062A\u0631\u064A\u062F \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629\u061F"), 'استعادة المدرسين', true)];
+                case 3:
+                    confirmed = _b.sent();
+                    if (!confirmed) {
+                        event.target.value = '';
+                        return [2 /*return*/];
+                    }
+                    teachersData = imported;
+                    memoryStorage.setItem('teachersData', JSON.stringify(teachersData));
+                    if (!localIsAvailable()) return [3 /*break*/, 11];
+                    _b.label = 4;
+                case 4:
+                    _b.trys.push([4, 9, 10, 11]);
+                    teachersData_1 = __values(teachersData), teachersData_1_1 = teachersData_1.next();
+                    _b.label = 5;
+                case 5:
+                    if (!!teachersData_1_1.done) return [3 /*break*/, 8];
+                    t = teachersData_1_1.value;
+                    return [4 /*yield*/, window.MajdLocalDataAPI.collection("teachers").doc(t.id.toString()).set(t)];
+                case 6:
+                    _b.sent();
+                    _b.label = 7;
+                case 7:
+                    teachersData_1_1 = teachersData_1.next();
+                    return [3 /*break*/, 5];
+                case 8: return [3 /*break*/, 11];
+                case 9:
+                    e_40_1 = _b.sent();
+                    e_40 = { error: e_40_1 };
+                    return [3 /*break*/, 11];
+                case 10:
+                    try {
+                        if (teachersData_1_1 && !teachersData_1_1.done && (_a = teachersData_1.return)) _a.call(teachersData_1);
+                    }
+                    finally { if (e_40) throw e_40.error; }
+                    return [7 /*endfinally*/];
+                case 11:
+                    renderTeachersTable();
+                    showMessage('app-msg', "\u062A\u0645\u062A \u0627\u0633\u062A\u0639\u0627\u062F\u0629 ".concat(imported.length, " \u0645\u062F\u0631\u0633/\u0629 \u0628\u0646\u062C\u0627\u062D \uD83C\uDF89"), 'success');
+                    return [3 /*break*/, 13];
+                case 12:
+                    err_4 = _b.sent();
+                    console.error(err_4);
+                    showMessage('app-msg', 'حدث خطأ أثناء قراءة ملف الإكسل، تأكد أنه نفس الملف المُصدَّر من هذه الصفحة', 'error');
+                    return [3 /*break*/, 13];
+                case 13:
+                    event.target.value = '';
+                    return [2 /*return*/];
+            }
+        });
+    });
+}
+/* -------- 3) نسخة بيانات الطلاب -------- */
+var studentsHeaderMap = [
+    ['المعرف', 'id'], ['اسم الطالب', 'name'], ['الصف', 'className'], ['كود تسجيل الدخول', 'loginCode']
+];
+function exportStudentsToExcel() {
+    if (!studentsData.length)
+        return showMessage('app-msg', 'لا توجد بيانات طلاب لتصديرها', 'error');
+    var sorted = __spreadArray([], __read(studentsData), false).sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+    exportJsonToExcel(sorted, studentsHeaderMap, "\u0646\u0633\u062E\u0629_\u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629_\u0627\u0644\u0637\u0644\u0627\u0628_".concat(new Date().toISOString().slice(0, 10)));
+    showMessage('app-msg', "\u062A\u0645 \u062A\u0635\u062F\u064A\u0631 ".concat(sorted.length, " \u0637\u0627\u0644\u0628/\u0629 \u0628\u0646\u062C\u0627\u062D \uD83D\uDCCA"), 'success');
+}
+function importStudentsFromExcel(event) {
+    return __awaiter(this, void 0, void 0, function () {
+        var file, rows, imported, confirmed, studentsData_1, studentsData_1_1, s, e_41_1, err_5;
+        var e_41, _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    file = event.target.files[0];
+                    if (!file)
+                        return [2 /*return*/];
+                    _b.label = 1;
+                case 1:
+                    _b.trys.push([1, 12, , 13]);
+                    return [4 /*yield*/, readExcelFile(file)];
+                case 2:
+                    rows = _b.sent();
+                    if (!rows.length) {
+                        showMessage('app-msg', 'الملف فارغ أو غير صالح', 'error');
+                        event.target.value = '';
+                        return [2 /*return*/];
+                    }
+                    imported = mapRowsToObjects(rows, studentsHeaderMap).map(function (r) { return (__assign(__assign({}, r), { id: r.id || 's_' + Date.now().toString() + '_' + Math.random().toString(36).substr(2, 4) })); });
+                    return [4 /*yield*/, siteConfirm('📂 استعادة بيانات الطلاب من النسخة الاحتياطية', "\u0633\u064A\u062A\u0645 \u0627\u0633\u062A\u0628\u062F\u0627\u0644 \u0643\u0644 \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0637\u0644\u0627\u0628 \u0627\u0644\u062D\u0627\u0644\u064A\u0629 (".concat(studentsData.length, ") \u0628\u0639\u062F\u062F ").concat(imported.length, " \u0645\u0646 \u0645\u0644\u0641 \u0627\u0644\u0625\u0643\u0633\u0644. \u0647\u0644 \u062A\u0631\u064A\u062F \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629\u061F"), 'استعادة الطلاب', true)];
+                case 3:
+                    confirmed = _b.sent();
+                    if (!confirmed) {
+                        event.target.value = '';
+                        return [2 /*return*/];
+                    }
+                    studentsData = ensureStudentLoginCodes(imported);
+                    memoryStorage.setItem('studentsData', JSON.stringify(studentsData));
+                    if (!localIsAvailable()) return [3 /*break*/, 11];
+                    _b.label = 4;
+                case 4:
+                    _b.trys.push([4, 9, 10, 11]);
+                    studentsData_1 = __values(studentsData), studentsData_1_1 = studentsData_1.next();
+                    _b.label = 5;
+                case 5:
+                    if (!!studentsData_1_1.done) return [3 /*break*/, 8];
+                    s = studentsData_1_1.value;
+                    return [4 /*yield*/, window.MajdLocalDataAPI.collection("students").doc(s.id.toString()).set(s)];
+                case 6:
+                    _b.sent();
+                    _b.label = 7;
+                case 7:
+                    studentsData_1_1 = studentsData_1.next();
+                    return [3 /*break*/, 5];
+                case 8: return [3 /*break*/, 11];
+                case 9:
+                    e_41_1 = _b.sent();
+                    e_41 = { error: e_41_1 };
+                    return [3 /*break*/, 11];
+                case 10:
+                    try {
+                        if (studentsData_1_1 && !studentsData_1_1.done && (_a = studentsData_1.return)) _a.call(studentsData_1);
+                    }
+                    finally { if (e_41) throw e_41.error; }
+                    return [7 /*endfinally*/];
+                case 11:
+                    renderStudentsTable();
+                    renderClassCards();
+                    updateStudentListDropdown();
+                    showMessage('app-msg', "\u062A\u0645\u062A \u0627\u0633\u062A\u0639\u0627\u062F\u0629 ".concat(imported.length, " \u0637\u0627\u0644\u0628/\u0629 \u0628\u0646\u062C\u0627\u062D \uD83C\uDF89"), 'success');
+                    return [3 /*break*/, 13];
+                case 12:
+                    err_5 = _b.sent();
+                    console.error(err_5);
+                    showMessage('app-msg', 'حدث خطأ أثناء قراءة ملف الإكسل، تأكد أنه نفس الملف المُصدَّر من هذه الصفحة', 'error');
+                    return [3 /*break*/, 13];
+                case 13:
+                    event.target.value = '';
+                    return [2 /*return*/];
+            }
+        });
+    });
+}
+function backupDataAndEmail(isAuto) {
+    if (isAuto === void 0) { isAuto = false; }
+    if (currentTeacher && currentTeacher.username !== 'admin' && currentTeacher.assignedClass !== 'الكل')
+        return;
+    var sortedRecords = __spreadArray([], __read(dailyRecords), false).sort(function (a, b) { return new Date(a.dateISO) - new Date(b.dateISO); });
+    var sortedStudents = __spreadArray([], __read(studentsData), false).sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+    var sortedTeachers = __spreadArray([], __read(teachersData), false).sort(function (a, b) { return a.username.localeCompare(b.username, 'ar'); });
+    var backupObj = {
+        exportDate: new Date().toISOString(),
+        teachersData: sortedTeachers,
+        studentsData: sortedStudents,
+        dailyRecords: sortedRecords,
+        notesData: __spreadArray([], __read(notesData), false).sort(function (a, b) { return String(a.dateISO).localeCompare(String(b.dateISO)); })
+    };
+    var jsonStr = JSON.stringify(backupObj, null, 2);
+    var blob = new Blob([jsonStr], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = "backup_al_majd_system_".concat(new Date().toISOString().slice(0, 10), ".json");
+    a.click();
+    sendEmailBackup(jsonStr, isAuto);
+}
+function sendEmailBackup(jsonString, isAuto) {
+    // النسخ الاحتياطي محلي فقط؛ لا يتم إرسال بريد أو الاتصال بخدمة خارجية.
+    if (!isAuto) showMessage('app-msg', 'تم تنزيل النسخة الاحتياطية على هذا الجهاز فقط.', 'success');
+}
+function fallbackMailto(email, isAuto) {
+    if (!isAuto) showMessage('app-msg', 'النسخة الاحتياطية متاحة كملف محلي على هذا الجهاز.', 'success');
+}
+function checkWeeklyAutoBackup() {
+    if (!currentTeacher || (currentTeacher.username !== 'admin' && currentTeacher.assignedClass !== 'الكل'))
+        return;
+    var lastBackup = memoryStorage.getItem('lastWeeklyBackupDate');
+    var now = new Date();
+    var todayStr = now.toISOString().slice(0, 10);
+    if (!lastBackup) {
+        memoryStorage.setItem('lastWeeklyBackupDate', todayStr);
+        return;
+    }
+    var diffDays = Math.floor((now - new Date(lastBackup)) / (1000 * 60 * 60 * 24));
+    if (diffDays >= 7) {
+        backupDataAndEmail(true);
+        memoryStorage.setItem('lastWeeklyBackupDate', todayStr);
+    }
+}
+// دالة استعادة البيانات المكتملة
+function restoreData(event) {
+    var file = event.target.files[0];
+    if (!file)
+        return;
+    var reader = new FileReader();
+    reader.onload = function (e) {
+        return __awaiter(this, void 0, void 0, function () {
+            var data_1;
+            var _this = this;
+            return __generator(this, function (_a) {
+                try {
+                    data_1 = JSON.parse(e.target.result);
+                    if (data_1.teachersData && data_1.studentsData && data_1.dailyRecords) {
+                        siteConfirm('📂 استعادة النسخة الاحتياطية', 'سيتم استبدال البيانات الحالية بالبيانات الموجودة في النسخة الاحتياطية. يُفضّل التأكد من وجود نسخة حالية قبل المتابعة.', 'استعادة النسخة', true).then(function (confirmed) { return __awaiter(_this, void 0, void 0, function () {
+                            var teachersData_2, teachersData_2_1, t, e_42_1, studentsData_2, studentsData_2_1, s, e_43_1, dailyRecords_2, dailyRecords_2_1, r, e_44_1, notesData_1, notesData_1_1, n, e_45_1;
+                            var e_42, _a, e_43, _b, e_44, _c, e_45, _d;
+                            return __generator(this, function (_e) {
+                                switch (_e.label) {
+                                    case 0:
+                                        if (!confirmed)
+                                            return [2 /*return*/];
+                                        teachersData = data_1.teachersData;
+                                        studentsData = ensureStudentLoginCodes(data_1.studentsData || []);
+                                        dailyRecords = data_1.dailyRecords;
+                                        notesData = data_1.notesData || [];
+                                        memoryStorage.setItem('teachersData', JSON.stringify(teachersData));
+                                        memoryStorage.setItem('studentsData', JSON.stringify(studentsData));
+                                        memoryStorage.setItem('dailyRecords', JSON.stringify(dailyRecords));
+                                        memoryStorage.setItem('notesData', JSON.stringify(notesData));
+                                        if (!localIsAvailable()) return [3 /*break*/, 29];
+                                        _e.label = 1;
+                                    case 1:
+                                        _e.trys.push([1, 6, 7, 8]);
+                                        teachersData_2 = __values(teachersData), teachersData_2_1 = teachersData_2.next();
+                                        _e.label = 2;
+                                    case 2:
+                                        if (!!teachersData_2_1.done) return [3 /*break*/, 5];
+                                        t = teachersData_2_1.value;
+                                        return [4 /*yield*/, window.MajdLocalDataAPI.collection("teachers").doc(t.id.toString()).set(t)];
+                                    case 3:
+                                        _e.sent();
+                                        _e.label = 4;
+                                    case 4:
+                                        teachersData_2_1 = teachersData_2.next();
+                                        return [3 /*break*/, 2];
+                                    case 5: return [3 /*break*/, 8];
+                                    case 6:
+                                        e_42_1 = _e.sent();
+                                        e_42 = { error: e_42_1 };
+                                        return [3 /*break*/, 8];
+                                    case 7:
+                                        try {
+                                            if (teachersData_2_1 && !teachersData_2_1.done && (_a = teachersData_2.return)) _a.call(teachersData_2);
+                                        }
+                                        finally { if (e_42) throw e_42.error; }
+                                        return [7 /*endfinally*/];
+                                    case 8:
+                                        _e.trys.push([8, 13, 14, 15]);
+                                        studentsData_2 = __values(studentsData), studentsData_2_1 = studentsData_2.next();
+                                        _e.label = 9;
+                                    case 9:
+                                        if (!!studentsData_2_1.done) return [3 /*break*/, 12];
+                                        s = studentsData_2_1.value;
+                                        return [4 /*yield*/, window.MajdLocalDataAPI.collection("students").doc(s.id.toString()).set(s)];
+                                    case 10:
+                                        _e.sent();
+                                        _e.label = 11;
+                                    case 11:
+                                        studentsData_2_1 = studentsData_2.next();
+                                        return [3 /*break*/, 9];
+                                    case 12: return [3 /*break*/, 15];
+                                    case 13:
+                                        e_43_1 = _e.sent();
+                                        e_43 = { error: e_43_1 };
+                                        return [3 /*break*/, 15];
+                                    case 14:
+                                        try {
+                                            if (studentsData_2_1 && !studentsData_2_1.done && (_b = studentsData_2.return)) _b.call(studentsData_2);
+                                        }
+                                        finally { if (e_43) throw e_43.error; }
+                                        return [7 /*endfinally*/];
+                                    case 15:
+                                        _e.trys.push([15, 20, 21, 22]);
+                                        dailyRecords_2 = __values(dailyRecords), dailyRecords_2_1 = dailyRecords_2.next();
+                                        _e.label = 16;
+                                    case 16:
+                                        if (!!dailyRecords_2_1.done) return [3 /*break*/, 19];
+                                        r = dailyRecords_2_1.value;
+                                        return [4 /*yield*/, window.MajdLocalDataAPI.collection("dailyRecords").doc(r.id.toString()).set(r)];
+                                    case 17:
+                                        _e.sent();
+                                        _e.label = 18;
+                                    case 18:
+                                        dailyRecords_2_1 = dailyRecords_2.next();
+                                        return [3 /*break*/, 16];
+                                    case 19: return [3 /*break*/, 22];
+                                    case 20:
+                                        e_44_1 = _e.sent();
+                                        e_44 = { error: e_44_1 };
+                                        return [3 /*break*/, 22];
+                                    case 21:
+                                        try {
+                                            if (dailyRecords_2_1 && !dailyRecords_2_1.done && (_c = dailyRecords_2.return)) _c.call(dailyRecords_2);
+                                        }
+                                        finally { if (e_44) throw e_44.error; }
+                                        return [7 /*endfinally*/];
+                                    case 22:
+                                        _e.trys.push([22, 27, 28, 29]);
+                                        notesData_1 = __values(notesData), notesData_1_1 = notesData_1.next();
+                                        _e.label = 23;
+                                    case 23:
+                                        if (!!notesData_1_1.done) return [3 /*break*/, 26];
+                                        n = notesData_1_1.value;
+                                        return [4 /*yield*/, window.MajdLocalDataAPI.collection("notes").doc(n.id.toString()).set(n)];
+                                    case 24:
+                                        _e.sent();
+                                        _e.label = 25;
+                                    case 25:
+                                        notesData_1_1 = notesData_1.next();
+                                        return [3 /*break*/, 23];
+                                    case 26: return [3 /*break*/, 29];
+                                    case 27:
+                                        e_45_1 = _e.sent();
+                                        e_45 = { error: e_45_1 };
+                                        return [3 /*break*/, 29];
+                                    case 28:
+                                        try {
+                                            if (notesData_1_1 && !notesData_1_1.done && (_d = notesData_1.return)) _d.call(notesData_1);
+                                        }
+                                        finally { if (e_45) throw e_45.error; }
+                                        return [7 /*endfinally*/];
+                                    case 29:
+                                        showMessage('app-msg', 'تمت استعادة البيانات بنجاح! 🎉', 'success');
+                                        showAppScreen();
+                                        return [2 /*return*/];
+                                }
+                            });
+                        }); }).catch(function (err) {
+                            console.error(err);
+                            showSiteError('حدث خطأ أثناء استعادة النسخة الاحتياطية.');
+                        });
+                    }
+                    else {
+                        showMessage('app-msg', 'ملف النسخة الاحتياطية غير صالح أو تنسيقه غير مطابق!', 'error');
+                    }
+                }
+                catch (err) {
+                    showMessage('app-msg', 'حدث خطأ أثناء قراءة ملف النسخة الاحتياطية', 'error');
+                }
+                return [2 /*return*/];
+            });
+        });
+    };
+    reader.readAsText(file);
+}
+function tajweedStar(type, tajweed, totalDays) {
+    var score = Number(tajweed || 0);
+    if (type === 'daily')
+        return score > 8 ? ' ⭐' : '';
+    var total = Number(totalDays || 0);
+    if (total <= 0)
+        return '';
+    return (score / (total * 10)) >= 0.70 ? ' ⭐' : '';
+}
+
+/* إصلاح: شريط تاريخ الرصد كان يختفي لو خانة الفصل لسه ما اتحمّلتش وقت تطبيق الصلاحية. */
+(function(){
+  function refresh_(){try{if(typeof window.applyDailyDateEditPermission_==='function')window.applyDailyDateEditPermission_();}catch(e){}}
+  function wire_(){var sel=document.getElementById('dailyClassSelect');if(sel&&!sel.__majdPermWired){sel.__majdPermWired=true;sel.addEventListener('change',refresh_);}refresh_();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire_);else wire_();
+  window.addEventListener('load',function(){[0,800,2500,6000].forEach(function(ms){setTimeout(refresh_,ms);});});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){refresh_();setTimeout(refresh_,1200);}});
+})();
