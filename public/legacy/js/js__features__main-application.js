@@ -240,7 +240,7 @@ function updatePaymentsStudentList() {
     var current = studentSel.value;
     var students = studentsData.filter(function (s) { return s.className === className; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
     studentSel.innerHTML = students.length
-        ? students.map(function (st) { return "<option value=\"".concat(st.name, "\" data-id=\"").concat(st.id, "\">").concat(st.name, "</option>"); }).join('')
+        ? students.map(function (st) { return "<option value=\"".concat(escapeHtml(st.name), "\" data-id=\"").concat(st.id, "\">").concat(escapeHtml(st.name), "</option>"); }).join('')
         : '<option value="">لا توجد أسماء مسجلة في هذا الصف</option>';
     if (students.some(function (st) { return st.name === current; }))
         studentSel.value = current;
@@ -360,7 +360,7 @@ function updatePaymentReportStudentList() {
     var current = studentSel.value;
     var students = studentsData.filter(function (s) { return s.className === className; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
     studentSel.innerHTML = students.length
-        ? students.map(function (st) { return "<option value=\"".concat(st.name, "\">").concat(st.name, "</option>"); }).join('')
+        ? students.map(function (st) { return "<option value=\"".concat(escapeHtml(st.name), "\">").concat(escapeHtml(st.name), "</option>"); }).join('')
         : '<option value="">لا توجد أسماء مسجلة في هذا الصف</option>';
     if (students.some(function (st) { return st.name === current; }))
         studentSel.value = current;
@@ -395,7 +395,7 @@ function renderPaymentReportTable() {
                             var _a;
                             var rid = String(row.recordId || paymentRecordId_(row.studentId || '', row.studentName || '', row.month || ''));
                             var safeRid = rid.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-                            return "<tr>\n        <td>".concat(row.month || '-', "</td>\n        <td>").concat((_a = row.amount) !== null && _a !== void 0 ? _a : '-', "</td>\n        <td>").concat(row.paidDate || '-', "</td>\n        <td>").concat(row.recordedBy || '-', "</td>\n        <td style=\"white-space:nowrap;\">\n          <button type=\"button\" class=\"action-btn btn-save\" style=\"padding:6px 10px;font-size:.82em;\" onclick=\"editPaymentRecord('").concat(safeRid, "')\">\u270F\uFE0F \u062A\u0639\u062F\u064A\u0644</button>\n          <button type=\"button\" class=\"action-btn btn-delete\" style=\"padding:6px 10px;font-size:.82em;margin-right:5px;\" onclick=\"deletePaymentRecord('").concat(safeRid, "')\">\uD83D\uDDD1\uFE0F \u0645\u0633\u062D</button>\n        </td>\n      </tr>");
+                            return "<tr>\n        <td>".concat(escapeHtml(row.month) || '-', "</td>\n        <td>").concat((_a = row.amount) !== null && _a !== void 0 ? _a : '-', "</td>\n        <td>").concat(escapeHtml(row.paidDate) || '-', "</td>\n        <td>").concat(escapeHtml(row.recordedBy) || '-', "</td>\n        <td style=\"white-space:nowrap;\">\n          <button type=\"button\" class=\"action-btn btn-save\" style=\"padding:6px 10px;font-size:.82em;\" onclick=\"editPaymentRecord('").concat(safeRid, "')\">\u270F\uFE0F \u062A\u0639\u062F\u064A\u0644</button>\n          <button type=\"button\" class=\"action-btn btn-delete\" style=\"padding:6px 10px;font-size:.82em;margin-right:5px;\" onclick=\"deletePaymentRecord('").concat(safeRid, "')\">\uD83D\uDDD1\uFE0F \u0645\u0633\u062D</button>\n        </td>\n      </tr>");
                         }).join('') : '<tr><td colspan="5" style="padding:25px;color:#777;">لا توجد دفعات مسجلة لهذا الطالب.</td></tr>';
                     };
                     if (rows.length)
@@ -661,29 +661,27 @@ window.onload = async function () {
     if (currentTeacher) {
         currentTeacher = applyDataMapping(currentTeacher);
         if (window.checkMandatoryAppUpdate && !(await window.checkMandatoryAppUpdate())) return;
-        if (window.showLoadingCard) window.showLoadingCard('جارٍ استعادة تسجيل الدخول وتشغيل السحابة...');
-        if (window.setCloudLoadStatus) window.setCloudLoadStatus('جارٍ تشغيل السحابة. لن يتم فتح الموقع قبل اكتمال التحميل.', false);
-        try {
-            if (!localIsAvailable() || typeof syncDataFromLocal !== 'function') throw new Error('السحابة غير متاحة.');
-            await syncDataFromLocal();
-            var updatedTeacher = teachersData.find(function (t) { return t.username === currentTeacher.username; });
-            if (updatedTeacher) {
-                currentTeacher = updatedTeacher;
-                persistentAuthStorage.setItem('currentTeacher', JSON.stringify(currentTeacher));
+        showAppScreen();
+        var canReloadCloudData = localIsAvailable() && typeof syncDataFromLocal === 'function';
+        if (canReloadCloudData) {
+            if (window.showLoadingCard) window.showLoadingCard('جارٍ تحميل بيانات الموقع من السحابة، يرجى الانتظار...');
+            if (window.setCloudLoadStatus) window.setCloudLoadStatus('تم إبقاء تسجيل الدخول؛ جارٍ تحميل البيانات من السحابة.', false);
+            try {
+                await syncDataFromLocal();
+                var updatedTeacher = teachersData.find(function (t) { return t.username === currentTeacher.username; });
+                if (updatedTeacher) {
+                    currentTeacher = updatedTeacher;
+                    persistentAuthStorage.setItem('currentTeacher', JSON.stringify(currentTeacher));
+                }
+                if (window.setCloudLoadStatus) window.setCloudLoadStatus('', false);
             }
-            showAppScreen();
-            if (window.setCloudLoadStatus) window.setCloudLoadStatus('', false);
-        } catch (e) {
-            console.error('تعذر تشغيل السحابة أثناء استعادة الجلسة:', e);
-            if (e && e.code === 'AUTH_EXPIRED') {
-                currentTeacher = null;
-                persistentAuthStorage.removeItem('currentTeacher');
-                if (window.__MAJD_SUPABASE__ && window.__MAJD_SUPABASE__.clearSession) window.__MAJD_SUPABASE__.clearSession();
+            catch (e) {
+                console.error('تحميل بيانات الموقع بعد إبقاء تسجيل الدخول:', e);
+                if (window.setCloudLoadStatus) window.setCloudLoadStatus('تم إبقاء تسجيل الدخول، لكن تعذر تحميل البيانات من السحابة. تحقق من الاتصال ثم أعد المحاولة.', true);
             }
-            showLoginScreen();
-            if (window.setCloudLoadStatus) window.setCloudLoadStatus('تعذر تشغيل السحابة؛ لم يتم فتح الموقع. تحقق من الاتصال وسجّل الدخول مرة أخرى.', true);
-        } finally {
-            if (window.hideLoadingCard) window.hideLoadingCard();
+            finally {
+                if (window.hideLoadingCard) window.hideLoadingCard();
+            }
         }
     }
     else {
@@ -698,15 +696,8 @@ window.onload = async function () {
         document.getElementById('topStudentsWeekDate').value = todayISO;
         document.getElementById('topStudentsMonth').value = now.getMonth();
         document.getElementById('topStudentsYear').value = now.getFullYear();
-        var behaviorWeekDateEl = document.getElementById('behaviorTopWeekDate');
-        var behaviorMonthEl = document.getElementById('behaviorTopMonth');
-        var behaviorYearEl = document.getElementById('behaviorTopYear');
-        if (behaviorWeekDateEl) behaviorWeekDateEl.value = todayISO;
-        if (behaviorMonthEl) behaviorMonthEl.value = now.getMonth();
-        if (behaviorYearEl) behaviorYearEl.value = now.getFullYear();
     }
     renderTopStudents();
-    renderBehaviorTopStudents();
     document.getElementById('mgrMonthSelect').value = new Date().getMonth();
     document.getElementById('mgrYearSelect').value = new Date().getFullYear();
     checkWeeklyAutoBackup();
@@ -952,7 +943,7 @@ function updateStudentListDropdown() {
     }
     studentSelect.innerHTML = '<option value="">اختر اسم الطالب/الطالبة</option>';
     filteredStudents.forEach(function (s) {
-        studentSelect.innerHTML += "<option value=\"".concat(s.name, "\">").concat(s.name, " \u2014 \u0627\u0644\u0635\u0641: ").concat(s.className, "</option>");
+        studentSelect.innerHTML += "<option value=\"".concat(escapeHtml(s.name), "\">").concat(escapeHtml(s.name), " \u2014 \u0627\u0644\u0635\u0641: ").concat(escapeHtml(s.className), "</option>");
     });
     studentSelect.value = '';
     var ws = document.getElementById('daily-workspace');
@@ -1334,7 +1325,7 @@ function isDailyDateEditAllowedForClass_(className) {
 }
 function applyDailyDateEditPermission_() {
     var classSelect = document.getElementById('dailyClassSelect');
-    var className = classSelect ? classSelect.value : (currentTeacher && currentTeacher.assignedClass) || '';
+    var className = (classSelect && classSelect.value) ? classSelect.value : ((currentTeacher && currentTeacher.assignedClass) || '');
     var allowed = isDailyDateEditAllowedForClass_(className);
     document.body.classList.toggle('record-date-nav-allowed', allowed);
     var recordDate = document.getElementById('recordDate');
@@ -1605,7 +1596,6 @@ function showAppScreen() {
     renderAttendanceTable();
     renderWeeklyTable();
     renderMonthlyReport();
-    renderSheetaTable();
     renderManagerView();
     renderClassStatusTable();
     if (document.getElementById('analysisClassSelect')) {
@@ -1897,8 +1887,10 @@ function getAnalysisGradeDefs(className) {
         defs.push({ key: 'oldRevision', label: 'الماضي', max: 10 });
     }
     defs.push({ key: 'recitation', label: 'التلاوة', max: 10 });
-    defs.push({ key: 'homework', label: 'الواجب', max: 10 });
-    defs.push({ key: 'tajweed', label: 'التجويد', max: 10 });
+    if (!fifth) {
+        defs.push({ key: 'homework', label: 'الواجب', max: 10 });
+        defs.push({ key: 'tajweed', label: 'التجويد', max: 10 });
+    }
     defs.push({ key: 'total', label: 'المجموع', max: getDailyMax(className) });
     return defs;
 }
@@ -1954,7 +1946,7 @@ function renderAnalysisSummary(studentName, className, currentRecords, previousR
         ? " \u0648\u0645\u062A\u0648\u0633\u0637 \u0633\u0631\u0639\u0629 \u0627\u0644\u0635\u0641\u062D\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629 ".concat(analysisFormatMinutes(avgSecPerPage))
         : '';
     if (shariaIsClass_(className)) speedText = " ومتوسط درجة الامتحان ".concat(analysisAverage(currentRecords, 'examScore').toFixed(1), "/100");
-    diagnosis.innerHTML = "\n    <strong>\u062A\u0642\u064A\u064A\u0645 \u0627\u0644\u0637\u0627\u0644\u0628 ".concat(studentName, ":</strong>\n    ").concat(!currentRecords.length
+    diagnosis.innerHTML = "\n    <strong>\u062A\u0642\u064A\u064A\u0645 \u0627\u0644\u0637\u0627\u0644\u0628 ".concat(escapeHtml(studentName), ":</strong>\n    ").concat(!currentRecords.length
         ? 'لا توجد درجات مسجلة في الأسبوع المحدد.'
         : "\u062A\u0645 \u062A\u0633\u062C\u064A\u0644 ".concat(currentRecords.length, " \u064A\u0648\u0645/\u0623\u064A\u0627\u0645. ").concat(improved > declined
             ? '<span class="analysis-status-good">المستوى العام يميل إلى التحسن.</span>'
@@ -2274,7 +2266,7 @@ function renderSheikhRegistrationView() {
                 ? '<span class="badge" style="background:var(--danger-color);color:#fff;padding:3px 10px;">🚫 غائب</span>'
                 : '<span class="badge badge-green">✅ حاضر</span>';
             if (recordedTbody) {
-                recordedTbody.innerHTML += "<tr><td style=\"font-weight:bold;\">" + name + "</td><td>" + (rec.teacherName || rec.teacherUsername || '-') + "</td><td>" + statusBadge + "</td></tr>";
+                recordedTbody.innerHTML += "<tr><td style=\"font-weight:bold;\">" + name + "</td><td>" + (escapeHtml(rec.teacherName) || escapeHtml(rec.teacherUsername) || '-') + "</td><td>" + statusBadge + "</td></tr>";
             }
         }
         else {
@@ -2784,7 +2776,16 @@ function isFifthClass(className) {
 }
 function getDailyMax(className) {
     if (typeof shariaIsClass_ === 'function' && shariaIsClass_(className)) return 100;
-    return isFifthClass(className) ? 50 : 70;
+    return isFifthClass(className) ? 30 : 70;
+}
+/* Fifth year is now attendance + behavior + recitation only (out of 30).
+   Records saved before that still carry homework/tajweed values: their
+   historical total is out of 50, so their rows show / 50. New records show / 30. */
+function getDailyRecordMax(record) {
+    if (record && typeof isFifthClass === 'function' && isFifthClass(record.className)) {
+        return (Number(record.homework) || Number(record.tajweed)) ? 50 : 30;
+    }
+    return getDailyMax(record && record.className);
 }
 function updateFifthGradeFields(className) {
     var fifth = isFifthClass(className);
@@ -2792,6 +2793,9 @@ function updateFifthGradeFields(className) {
     var saveBtn = document.querySelector('#daily-tab .daily-scores-card .btn-save');
     if (saveBtn)
         saveBtn.innerText = "💾 حفظ الدرجات والوقت (من ".concat(getDailyMax(className), ")");
+    var totalHead = Array.prototype.find.call(document.querySelectorAll('#gradesTable thead th'), function (th) { return th.textContent.indexOf('المجموع') === 0; });
+    if (totalHead)
+        totalHead.textContent = "المجموع من ".concat(getDailyMax(className));
 }
 function clampGrade(val) {
     var n = Number(val) || 0;
@@ -3395,6 +3399,32 @@ function stopDailyTimer() {
     document.getElementById('dailyTimerStatus').textContent = "\u2705 \u062A\u0645 \u062D\u0641\u0638 \u0648\u0642\u062A ".concat(names[dailyTimerType], ": ").concat(formatTimerSeconds(seconds));
     document.getElementById('daily-score-time-summary').textContent = "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A \u2014 \u0627\u0644\u062C\u062F\u064A\u062F: ".concat(formatTimerSeconds(dailyTimerSeconds.new), " | \u0627\u0644\u0645\u0627\u0636\u064A: ").concat(formatTimerSeconds(dailyTimerSeconds.old), " | \u0627\u0644\u062A\u0644\u0627\u0648\u0629: ").concat(formatTimerSeconds(dailyTimerSeconds.recitation));
 }
+/* Builds the exact absent record the single "غياب" button writes, so the
+   bulk-absence tool and the single button can never drift apart. */
+function buildDailyAbsentRecord_(studentName, className, dateISO, dayName) {
+    var now = new Date();
+    var record = {
+        id: dailyStableRecordId_(dailyStudentId_(studentName, className), className, dateISO),
+        studentId: dailyStudentId_(studentName, className),
+        teacherName: (currentTeacher && currentTeacher.username) || '',
+        className: className,
+        dateISO: dateISO,
+        dayName: dayName,
+        studentName: studentName,
+        attendance: 0, behavior: 0, tajweed: 0, homework: 0, attendanceStatus: 'absent', isAbsent: true,
+        newLesson: 0, oldRevision: 0, recitation: 0,
+        newPagesCount: '', oldPagesCount: '', recitationPagesCount: '',
+        newTopicToday: '-', newTopicRecited: '-', oldTopicToday: '-', oldTopicRecited: '-', recitationTopicToday: '-', recitationTopicRecited: '-',
+        newRecitationCount: '', oldRecitationCount: '', recitationRecitationCount: '',
+        newLessonTimeSeconds: 0, oldRevisionTimeSeconds: 0, recitationTimeSeconds: 0,
+        newErrors: 0, newTashkeel: 0, newRepetition: 0, oldErrors: 0, oldTashkeel: 0, oldRepetition: 0,
+        recitationErrors: 0, recitationTashkeel: 0, recitationRepetition: 0,
+        _dailyTypeSaved: { new: true, old: true, recitation: true },
+        timeRecordedAt: now.toISOString()
+    };
+    record.total = getDailyTotal(record);
+    return record;
+}
 async function markAbsent() {
     var studentNameEl = document.getElementById('studentNameSelect');
     var studentName = studentNameEl ? studentNameEl.value : '';
@@ -3417,27 +3447,7 @@ async function markAbsent() {
         return showMessage('app-msg', 'لا يمكنك تسجيل غياب خارج الفصل المسند إليك.', 'error');
     if (!dateISO)
         return showMessage('app-msg', 'يرجى اختيار التاريخ بشكل صحيح', 'error');
-    var now = new Date();
-    var record = {
-        id: dailyStableRecordId_(dailyStudentId_(studentName, className), className, dateISO),
-        studentId: dailyStudentId_(studentName, className),
-        teacherName: (currentTeacher && currentTeacher.username) || '',
-        className: className,
-        dateISO: dateISO,
-        dayName: dayName,
-        studentName: studentName,
-        attendance: 0, behavior: 0, tajweed: 0, homework: 0, attendanceStatus: 'absent', isAbsent: true,
-        newLesson: 0, oldRevision: 0, recitation: 0,
-        newPagesCount: '', oldPagesCount: '', recitationPagesCount: '',
-        newTopicToday: '-', newTopicRecited: '-', oldTopicToday: '-', oldTopicRecited: '-', recitationTopicToday: '-', recitationTopicRecited: '-',
-        newRecitationCount: '', oldRecitationCount: '', recitationRecitationCount: '',
-        newLessonTimeSeconds: 0, oldRevisionTimeSeconds: 0, recitationTimeSeconds: 0,
-        newErrors: 0, newTashkeel: 0, newRepetition: 0, oldErrors: 0, oldTashkeel: 0, oldRepetition: 0,
-        recitationErrors: 0, recitationTashkeel: 0, recitationRepetition: 0,
-        _dailyTypeSaved: { new: true, old: true, recitation: true },
-        timeRecordedAt: now.toISOString()
-    };
-    record.total = getDailyTotal(record);
+    var record = buildDailyAbsentRecord_(studentName, className, dateISO, dayName);
     if (localIsAvailable()) {
         try {
             await window.MajdLocalDataAPI.writeRecord('dailyRecords', record.id, record, { merge: true });
@@ -3478,6 +3488,7 @@ async function markAbsent() {
     renderAttendanceTable();
     renderWeeklyTable();
     renderMonthlyReport();
+    renderSheetaTable();
     renderManagerView();
     renderClassStatusTable();
     if (typeof renderSheikhRegistrationView === 'function' && document.getElementById('sheikh-registration-tab') && document.getElementById('sheikh-registration-tab').classList.contains('active')) {
@@ -3541,9 +3552,10 @@ function resetDailyExtraFieldsFromRecord(record) {
     function valueOr_(key, fallback) {
         return record && record[key] !== undefined && record[key] !== null && record[key] !== '' ? record[key] : fallback;
     }
+    var fifthNoHwTajReset_ = typeof isFifthClass === 'function' && isFifthClass((document.getElementById('classSelect') || {}).value || '');
     var fields = [
-        ['attendance', valueOr_('attendance', '')],
-        ['tajweed', valueOr_('tajweed', '')],
+        ['attendance', valueOr_('attendance', absent ? '' : '10')],
+        ['tajweed', valueOr_('tajweed', absent || fifthNoHwTajReset_ ? '' : '10')],
         ['homework', valueOr_('homework', '')],
         ['newTopicToday', valueOr_('newTopicToday', valueOr_('newTopicText', ''))],
         ['newPagesCount', valueOr_('newPagesCount', '')],
@@ -3672,7 +3684,8 @@ function validateDailyRequiredFields_(type){
         recitation:'درجة التلاوة', recitationTopicToday:'مقرر التلاوة اليوم', recitationPagesCount:'عدد صفحات/أجزاء التلاوة',
         recitationTopicRecited:'مقرر التلاوة الذي تم تسميعه', recitationRecitationCount:'عدد مرات تسميع التلاوة'
     };
-    var ids=['attendance','behavior','homework','tajweed'].concat(dailyTypeFieldIds_(type));
+    var fifthNoHwTaj_=typeof isFifthClass==='function'&&isFifthClass((document.getElementById('classSelect')||{}).value);
+    var ids=(fifthNoHwTaj_?['attendance','behavior']:['attendance','behavior','homework','tajweed']).concat(dailyTypeFieldIds_(type));
     var missing=[];
     document.querySelectorAll('#daily-workspace .field-missing').forEach(function(el){el.classList.remove('field-missing');});
     document.querySelectorAll('#daily-workspace .daily-missing-group').forEach(function(el){el.classList.remove('daily-missing-group');});
@@ -3793,7 +3806,8 @@ function addGrade() {
                         };
                     }
                     // حفظ الحقول العامة إن كانت مُدخلة، دون إجبار المعلم على حفظها مع كل نوع.
-                    ['attendance', 'behavior', 'tajweed', 'homework'].forEach(function (id) { var v = val(id); if (v !== '')
+                    var fifthNoHwTajSave_ = typeof isFifthClass === 'function' && isFifthClass(className);
+                    (fifthNoHwTajSave_ ? ['attendance', 'behavior'] : ['attendance', 'behavior', 'tajweed', 'homework']).forEach(function (id) { var v = val(id); if (v !== '')
                         record[id] = num(id); });
                     record.teacherName = (currentTeacher === null || currentTeacher === void 0 ? void 0 : currentTeacher.username) || record.teacherName || '';
                     record.className = className;
@@ -4040,14 +4054,21 @@ function deleteRecord(id) {
 function dailyMissingCell(value, label) {
     if (label === void 0) { label = 'لم تُسجل'; }
     var missing = value === null || value === undefined || String(value).trim() === '';
-    return missing ? "<span class=\"missing-cell\" title=\"".concat(label, "\">").concat(label, "</span>") : String(value);
+    return missing ? "<span class=\"missing-cell\" title=\"".concat(label, "\">").concat(label, "</span>") : escapeHtml(value);
 }
 function dailyMissingTimeCell(seconds) {
     return Number(seconds || 0) > 0 ? "<span class=\"recorded-time\">".concat(formatTimerSeconds(seconds), "</span>") : '<span class="missing-cell" title="الوقت لم يُسجل">الوقت لم يُسجل</span>';
 }
 function resetDailyEntryForm_() {
-    ['attendance', 'tajweed', 'homework', 'newTopicToday', 'newTopicRecited', 'oldTopicToday', 'oldTopicRecited', 'recitationTopicToday', 'recitationTopicRecited', 'newPagesCount', 'oldPagesCount', 'recitationPagesCount'].forEach(function (id) { var el = document.getElementById(id); if (el)
+    ['homework', 'newTopicToday', 'newTopicRecited', 'oldTopicToday', 'oldTopicRecited', 'recitationTopicToday', 'recitationTopicRecited', 'newPagesCount', 'oldPagesCount', 'recitationPagesCount'].forEach(function (id) { var el = document.getElementById(id); if (el)
         el.value = ''; });
+    var attendanceResetEl_ = document.getElementById('attendance');
+    if (attendanceResetEl_)
+        attendanceResetEl_.value = '10';
+    var fifthNoHwTajClear_ = typeof isFifthClass === 'function' && isFifthClass((document.getElementById('classSelect') || {}).value || '');
+    var tajweedResetEl_ = document.getElementById('tajweed');
+    if (tajweedResetEl_)
+        tajweedResetEl_.value = fifthNoHwTajClear_ ? '' : '10';
     ['newRecitationCount', 'oldRecitationCount', 'recitationRecitationCount'].forEach(function (id) { var el = document.getElementById(id); if (el)
         el.value = '1'; });
     ['newLesson', 'oldRevision', 'recitation'].forEach(function (id) { var el = document.getElementById(id); if (el) {
@@ -4119,7 +4140,7 @@ function renderDailyTable() {
         var behaviorReasonIcon = (!isAbsentRow && r.behaviorReasonsText)
             ? " <span class=\"behavior-reason-icon\" title=\"\u0639\u0631\u0636 \u0633\u0628\u0628 \u0627\u0644\u062E\u0635\u0645\" onclick=\"showBehaviorReasons('".concat(String(r.behaviorReasonsText).replace(/'/g, "\\'"), "')\">\u2139\uFE0F</span>")
             : '';
-        tbody.innerHTML += "\n      <tr>\n        <td><strong>".concat(r.dayName || '-', "</strong><br><small style=\"color:#7f8c8d;\">").concat(r.dateISO, "</small></td>\n        <td>").concat(r.className, "</td>\n        <td>").concat(r.teacherName, "</td>\n        <td style=\"font-weight:bold;\">").concat(r.studentName, "</td>\n        <td>").concat(isAbsentRow ? '<span class="badge" style="background:var(--danger-color);color:#fff;padding:4px 10px;">🚫 غائب</span>' : dailyMissingCell(r.attendance), "</td>\n        <td>").concat(gradeCell(r.behavior)).concat(behaviorReasonIcon, "</td>\n        <td class=\"fifth-hide-on-class\">").concat(gradeCell(r.newLesson), "<span class=\"daily-score-time\">").concat(r.newLessonTimeSeconds ? "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A ".concat(formatTimerSeconds(r.newLessonTimeSeconds)) : '', "</span></td>\n        <td class=\"fifth-hide-on-class daily-score-time\">").concat(timeCellFn(r.newLessonTimeSeconds), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#e67e22;\">").concat(dailyMissingCell(r.newTopicToday || r.newTopicText), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#d35400;\">").concat(dailyMissingCell(r.newTopicRecited), "</td>\n        <td class=\"fifth-hide-on-class\">").concat(gradeCell(r.oldRevision), "<span class=\"daily-score-time\">").concat(r.oldRevisionTimeSeconds ? "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A ".concat(formatTimerSeconds(r.oldRevisionTimeSeconds)) : '', "</span></td>\n        <td class=\"fifth-hide-on-class daily-score-time\">").concat(timeCellFn(r.oldRevisionTimeSeconds), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#27ae60;\">").concat(dailyMissingCell(r.oldTopicToday || r.oldTopicText), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#229954;\">").concat(dailyMissingCell(r.oldTopicRecited), "</td>\n        <td>").concat(gradeCell(r.recitation), "<span class=\"daily-score-time\">").concat(r.recitationTimeSeconds ? "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A ".concat(formatTimerSeconds(r.recitationTimeSeconds)) : '', "</span></td>\n        <td class=\"daily-score-time\">").concat(timeCellFn(r.recitationTimeSeconds), "</td>\n        <td style=\"color:var(--primary-color); font-weight:bold;\">").concat(dailyMissingCell(r.recitationTopicToday || r.recitationTopic), "</td>\n        <td style=\"color:#7d3c98; font-weight:bold;\">").concat(dailyMissingCell(r.recitationTopicRecited), "</td>\n        <td>").concat(gradeCell(r.homework), "</td>\n        <td class=\"tajweed-cell\">").concat(gradeCell(r.tajweed)).concat(Number(r.tajweed || 0) >= 9 ? " <span class=\"tajweed-star\" title=\"\u062F\u0631\u062C\u0629 \u0639\u0627\u0644\u064A\u0629 \u0641\u064A \u0627\u0644\u062A\u062C\u0648\u064A\u062F\" onclick=\"showTajweedHigh('".concat(String(r.studentName).replace(/'/g, "\'"), "', ").concat(r.tajweed, ")\">\u2605</span>") : '', "</td>\n        <td><strong style=\"color:var(--primary-dark);\">").concat(total, "</strong> / ").concat(getDailyMax(r.className), "</td>\n        <td>").concat(actionBtns, "</td>\n      </tr>\n    ");
+        tbody.innerHTML += "\n      <tr>\n        <td><strong>".concat(r.dayName || '-', "</strong><br><small style=\"color:#7f8c8d;\">").concat(r.dateISO, "</small></td>\n        <td>").concat(escapeHtml(r.className), "</td>\n        <td>").concat(escapeHtml(r.teacherName), "</td>\n        <td style=\"font-weight:bold;\">").concat(escapeHtml(r.studentName), "</td>\n        <td>").concat(isAbsentRow ? '<span class="badge" style="background:var(--danger-color);color:#fff;padding:4px 10px;">🚫 غائب</span>' : dailyMissingCell(r.attendance), "</td>\n        <td>").concat(gradeCell(r.behavior)).concat(behaviorReasonIcon, "</td>\n        <td class=\"fifth-hide-on-class\">").concat(gradeCell(r.newLesson), "<span class=\"daily-score-time\">").concat(r.newLessonTimeSeconds ? "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A ".concat(formatTimerSeconds(r.newLessonTimeSeconds)) : '', "</span></td>\n        <td class=\"fifth-hide-on-class daily-score-time\">").concat(timeCellFn(r.newLessonTimeSeconds), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#e67e22;\">").concat(dailyMissingCell(r.newTopicToday || r.newTopicText), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#d35400;\">").concat(dailyMissingCell(r.newTopicRecited), "</td>\n        <td class=\"fifth-hide-on-class\">").concat(gradeCell(r.oldRevision), "<span class=\"daily-score-time\">").concat(r.oldRevisionTimeSeconds ? "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A ".concat(formatTimerSeconds(r.oldRevisionTimeSeconds)) : '', "</span></td>\n        <td class=\"fifth-hide-on-class daily-score-time\">").concat(timeCellFn(r.oldRevisionTimeSeconds), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#27ae60;\">").concat(dailyMissingCell(r.oldTopicToday || r.oldTopicText), "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#229954;\">").concat(dailyMissingCell(r.oldTopicRecited), "</td>\n        <td>").concat(gradeCell(r.recitation), "<span class=\"daily-score-time\">").concat(r.recitationTimeSeconds ? "\u062A\u0645 \u0627\u0644\u062A\u0633\u0645\u064A\u0639 \u0641\u064A ".concat(formatTimerSeconds(r.recitationTimeSeconds)) : '', "</span></td>\n        <td class=\"daily-score-time\">").concat(timeCellFn(r.recitationTimeSeconds), "</td>\n        <td style=\"color:var(--primary-color); font-weight:bold;\">").concat(dailyMissingCell(r.recitationTopicToday || r.recitationTopic), "</td>\n        <td style=\"color:#7d3c98; font-weight:bold;\">").concat(dailyMissingCell(r.recitationTopicRecited), "</td>\n        <td class=\"fifth-hide-on-class\">").concat(gradeCell(r.homework), "</td>\n        <td class=\"tajweed-cell fifth-hide-on-class\">").concat(gradeCell(r.tajweed)).concat(Number(r.tajweed || 0) >= 9 ? " <span class=\"tajweed-star\" title=\"\u062F\u0631\u062C\u0629 \u0639\u0627\u0644\u064A\u0629 \u0641\u064A \u0627\u0644\u062A\u062C\u0648\u064A\u062F\" onclick=\"showTajweedHigh('".concat(String(r.studentName).replace(/'/g, "\'"), "', ").concat(r.tajweed, ")\">\u2605</span>") : '', "</td>\n        <td><strong style=\"color:var(--primary-dark);\">").concat(total, "</strong> / ").concat(getDailyRecordMax(r), "</td>\n        <td>").concat(actionBtns, "</td>\n      </tr>\n    ");
     });
 }
 async function saveDailyRecordEdit_(oldId, newId, updatedRecord) {
@@ -4143,6 +4164,22 @@ async function saveDailyRecordEdit_(oldId, newId, updatedRecord) {
     }
     return true;
 }
+/* Edit-record dialog: the three timers (new / old / recitation) are editable here, each on its own.
+   Every timer shows hours / minutes / seconds boxes; a timer the sheikh does not touch keeps its exact saved seconds. */
+function modalTimeInputsHtml_(id, secs) {
+    secs = Math.max(0, Math.floor(Number(secs) || 0));
+    var h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+    function box(k, v, max, lab) {
+        return '<span style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;"><input type="number" inputmode="numeric" id="' + id + k + '" min="0" max="' + max + '" value="' + v + '" style="width:68px;text-align:center;"><small style="color:#7f8c8d;">' + lab + '</small></span>';
+    }
+    return '<div id="' + id + '" style="display:flex;gap:10px;direction:ltr;justify-content:flex-start;">' + box('H', h, 99, 'ساعة') + box('M', m, 59, 'دقيقة') + box('S', s, 59, 'ثانية') + '</div>';
+}
+function modalTimeSecs_(id, original) {
+    var hEl = document.getElementById(id + 'H'), mEl = document.getElementById(id + 'M'), sEl = document.getElementById(id + 'S');
+    if (!hEl || !mEl || !sEl) return Number(original || 0);
+    function n(el, max) { var v = Math.floor(Number(el.value)); if (!isFinite(v) || v < 0) v = 0; return v > max ? max : v; }
+    return n(hEl, 99) * 3600 + n(mEl, 59) * 60 + n(sEl, 59);
+}
 function editRecord(id) {
     return __awaiter(this, void 0, void 0, function () {
         var record, allowed;
@@ -4157,7 +4194,7 @@ function editRecord(id) {
             allowed = canManageDailyRecord_(record);
             if (!allowed)
                 return [2 /*return*/, showMessage('app-msg', 'يمكنك تعديل الطلاب المسجلين في فصلك فقط', 'error')];
-            showSiteModal('✏️ تعديل درجات الطالب', "<div class=\"modal-grid\">\n      <div class=\"form-group\">\n        <label>\u0627\u0644\u062A\u0627\u0631\u064A\u062E:</label>\n        <input type=\"date\" id=\"modalRecordDate\" value=\"".concat(record.dateISO, "\">\n      </div>\n      <div class=\"form-group\">\n        <label>\u0627\u0644\u0637\u0627\u0644\u0628:</label>\n        <input value=\"").concat(String(record.studentName || '').replace(/"/g, '&quot;'), "\" readonly>\n      </div>\n      <div class=\"form-group\"><label>\u0627\u0644\u062D\u0636\u0648\u0631 (10):</label><input type=\"number\" id=\"modalAttendance\" min=\"0\" max=\"10\" value=\"").concat((_a = record.attendance) !== null && _a !== void 0 ? _a : 0, "\"></div>\n      <div class=\"form-group full\">\n        <label>\u0627\u0644\u0633\u0644\u0648\u0643 (10):</label>\n        <div style=\"display:flex;align-items:center;gap:10px;flex-wrap:wrap;\">\n          <input type=\"number\" id=\"modalBehavior\" min=\"0\" max=\"10\" value=\"").concat((_b = record.behavior) !== null && _b !== void 0 ? _b : 0, "\" readonly style=\"max-width:90px;\">\n          <button type=\"button\" class=\"action-btn btn-warning\" style=\"padding:6px 12px;font-size:.82em;min-width:auto;\" onclick=\"toggleBehaviorPanel('modal')\">\uD83D\uDCCB \u0627\u062E\u062A\u064A\u0627\u0631 \u0633\u0628\u0628 \u0627\u0644\u062E\u0635\u0645 \u0625\u0646 \u0648\u064F\u062C\u062F</button>\n        </div>\n        <div id=\"modal-behavior-summary\" class=\"daily-score-note\">\u0644\u0627 \u064A\u0648\u062C\u062F \u062E\u0635\u0645 \u2014 \u0627\u0644\u062F\u0631\u062C\u0629: 10/10</div>\n        <div id=\"modal-behavior-grid\" class=\"behavior-reason-grid\">").concat(behaviorReasonsRowsHtml('modal'), "</div>\n      </div>\n      <div class=\"form-group fifth-hide-on-class\"><label>\u0627\u0644\u062C\u062F\u064A\u062F (10):</label><input type=\"number\" id=\"modalNewLesson\" min=\"0\" max=\"10\" value=\"").concat((_c = record.newLesson) !== null && _c !== void 0 ? _c : 0, "\"></div>\n      <div class=\"form-group fifth-hide-on-class\"><label>\u0645\u0642\u0631\u0631 \u0627\u0644\u062C\u062F\u064A\u062F \u0627\u0644\u064A\u0648\u0645 <span style=\"color:var(--danger-color);\">*</span>:</label><input id=\"modalNewTopicToday\" value=\"").concat(String(record.newTopicToday || record.newTopicText || '').replace(/"/g, '&quot;'), "\"></div>\n      <div class=\"form-group fifth-hide-on-class\"><label>\u0645\u0642\u0631\u0631 \u0627\u0644\u062C\u062F\u064A\u062F \u0627\u0644\u0630\u064A \u062A\u0645 \u062A\u0633\u0645\u064A\u0639\u0647 <span style=\"color:var(--danger-color);\">*</span>:</label><input id=\"modalNewTopicRecited\" value=\"").concat(String(record.newTopicRecited || '').replace(/"/g, '&quot;'), "\"></div>\n      <div class=\"form-group fifth-hide-on-class\"><label>\u0627\u0644\u0645\u0627\u0636\u064A (10):</label><input type=\"number\" id=\"modalOldRevision\" min=\"0\" max=\"10\" value=\"").concat((_d = record.oldRevision) !== null && _d !== void 0 ? _d : 0, "\"></div>\n      <div class=\"form-group fifth-hide-on-class\"><label>\u0645\u0642\u0631\u0631 \u0627\u0644\u0645\u0627\u0636\u064A \u0627\u0644\u064A\u0648\u0645 <span style=\"color:var(--danger-color);\">*</span>:</label><input id=\"modalOldTopicToday\" value=\"").concat(String(record.oldTopicToday || record.oldTopicText || '').replace(/"/g, '&quot;'), "\"></div>\n      <div class=\"form-group fifth-hide-on-class\"><label>\u0645\u0642\u0631\u0631 \u0627\u0644\u0645\u0627\u0636\u064A \u0627\u0644\u0630\u064A \u062A\u0645 \u062A\u0633\u0645\u064A\u0639\u0647 <span style=\"color:var(--danger-color);\">*</span>:</label><input id=\"modalOldTopicRecited\" value=\"").concat(String(record.oldTopicRecited || '').replace(/"/g, '&quot;'), "\"></div>\n      <div class=\"form-group\"><label>\u0627\u0644\u062A\u0644\u0627\u0648\u0629 (10):</label><input type=\"number\" id=\"modalRecitation\" min=\"0\" max=\"10\" value=\"").concat((_e = record.recitation) !== null && _e !== void 0 ? _e : 0, "\"></div>\n      <div class=\"form-group\"><label>\u0645\u0642\u0631\u0631 \u0627\u0644\u062A\u0644\u0627\u0648\u0629 \u0627\u0644\u064A\u0648\u0645 <span style=\"color:var(--danger-color);\">*</span>:</label><input id=\"modalRecitationTopicToday\" value=\"").concat(String(record.recitationTopicToday || record.recitationTopic || '').replace(/"/g, '&quot;'), "\"></div>\n      <div class=\"form-group\"><label>\u0645\u0642\u0631\u0631 \u0627\u0644\u062A\u0644\u0627\u0648\u0629 \u0627\u0644\u0630\u064A \u062A\u0645 \u062A\u0633\u0645\u064A\u0639\u0647 <span style=\"color:var(--danger-color);\">*</span>:</label><input id=\"modalRecitationTopicRecited\" value=\"").concat(String(record.recitationTopicRecited || '').replace(/"/g, '&quot;'), "\"></div>\n      <div class=\"form-group\"><label>\u0627\u0644\u0648\u0627\u062C\u0628 (10):</label><input type=\"number\" id=\"modalHomework\" min=\"0\" max=\"10\" value=\"").concat((_f = record.homework) !== null && _f !== void 0 ? _f : 0, "\"></div>\n      <div class=\"form-group\"><label>\uD83D\uDCD6 \u0627\u0644\u062A\u062C\u0648\u064A\u062F (10) \u2014 \u064A\u064F\u0636\u0627\u0641 \u0625\u0644\u0649 \u0627\u0644\u0645\u062C\u0645\u0648\u0639:</label><input type=\"number\" id=\"modalTajweed\" min=\"0\" max=\"10\" value=\"").concat((_g = record.tajweed) !== null && _g !== void 0 ? _g : 0, "\"></div>\n      <div class=\"form-group\"><label>\u0648\u0642\u062A \u0627\u0644\u062C\u062F\u064A\u062F:</label><input type=\"text\" id=\"modalNewTime\" value=\"").concat(formatTimerSeconds(record.newLessonTimeSeconds || 0), "\" readonly></div>\n      <div class=\"form-group\"><label>\u0648\u0642\u062A \u0627\u0644\u0645\u0627\u0636\u064A:</label><input type=\"text\" id=\"modalOldTime\" value=\"").concat(formatTimerSeconds(record.oldRevisionTimeSeconds || 0), "\" readonly></div>\n      <div class=\"form-group\"><label>\u0648\u0642\u062A \u0627\u0644\u062A\u0644\u0627\u0648\u0629:</label><input type=\"text\" id=\"modalRecitationTime\" value=\"").concat(formatTimerSeconds(record.recitationTimeSeconds || 0), "\" readonly></div>\n    </div>"), "<button type=\"button\" class=\"action-btn modal-success\" id=\"saveRecordEditBtn\">\uD83D\uDCBE \u062D\u0641\u0638 \u0627\u0644\u062A\u0639\u062F\u064A\u0644</button>\n     <button type=\"button\" class=\"action-btn modal-cancel\" id=\"cancelRecordEditBtn\">\u0625\u0644\u063A\u0627\u0621</button>");
+            showSiteModal('✏️ تعديل درجات الطالب', "<div class=\"modal-grid\">\n      <div class=\"form-group\">\n        <label>\u0627\u0644\u062A\u0627\u0631\u064A\u062E:</label>\n        <input type=\"date\" id=\"modalRecordDate\" value=\"".concat(record.dateISO, "\">\n      </div>\n      <div class=\"form-group\">\n        <label>\u0627\u0644\u0637\u0627\u0644\u0628:</label>\n        <input value=\"").concat(String(record.studentName || '').replace(/"/g, '&quot;'), "\" readonly>\n      </div>\n      <div class=\"form-group\"><label>\u0627\u0644\u062D\u0636\u0648\u0631 (10):</label><input type=\"number\" id=\"modalAttendance\" min=\"0\" max=\"10\" value=\"").concat((_a = record.attendance) !== null && _a !== void 0 ? _a : 0, "\"></div>\n      <div class=\"form-group full\">\n        <label>\u0627\u0644\u0633\u0644\u0648\u0643 (10):</label>\n        <div style=\"display:flex;align-items:center;gap:10px;flex-wrap:wrap;\">\n          <input type=\"number\" id=\"modalBehavior\" min=\"0\" max=\"10\" value=\"").concat((_b = record.behavior) !== null && _b !== void 0 ? _b : 0, "\" readonly style=\"max-width:90px;\">\n          <button type=\"button\" class=\"action-btn btn-warning\" style=\"padding:6px 12px;font-size:.82em;min-width:auto;\" onclick=\"toggleBehaviorPanel('modal')\">\uD83D\uDCCB \u0627\u062E\u062A\u064A\u0627\u0631 \u0633\u0628\u0628 \u0627\u0644\u062E\u0635\u0645 \u0625\u0646 \u0648\u064F\u062C\u062F</button>\n        </div>\n        <div id=\"modal-behavior-summary\" class=\"daily-score-note\">\u0644\u0627 \u064A\u0648\u062C\u062F \u062E\u0635\u0645 \u2014 \u0627\u0644\u062F\u0631\u062C\u0629: 10/10</div>\n        <div id=\"modal-behavior-grid\" class=\"behavior-reason-grid\">").concat(behaviorReasonsRowsHtml('modal'), "</div>\n      </div>\n      <div class=\"form-group fifth-hide-on-class\"><label>\u0627\u0644\u062C\u062F\u064A\u062F (10):</label><input type=\"number\" id=\"modalNewLesson\" min=\"0\" max=\"10\" value=\"").concat((_c = record.newLesson) !== null && _c !== void 0 ? _c : 0, "\"></div>\n      <div class=\"form-group fifth-hide-on-class\"><label>\u0645\u0642\u0631\u0631 \u0627\u0644\u062C\u062F\u064A\u062F \u0627\u0644\u064A\u0648\u0645 <span style=\"color:var(--danger-color);\">*</span>:</label><input id=\"modalNewTopicToday\" value=\"").concat(String(record.newTopicToday || record.newTopicText || '').replace(/"/g, '&quot;'), "\"></div>\n      <div class=\"form-group fifth-hide-on-class\"><label>\u0645\u0642\u0631\u0631 \u0627\u0644\u062C\u062F\u064A\u062F \u0627\u0644\u0630\u064A \u062A\u0645 \u062A\u0633\u0645\u064A\u0639\u0647 <span style=\"color:var(--danger-color);\">*</span>:</label><input id=\"modalNewTopicRecited\" value=\"").concat(String(record.newTopicRecited || '').replace(/"/g, '&quot;'), "\"></div>\n      <div class=\"form-group fifth-hide-on-class\"><label>\u0627\u0644\u0645\u0627\u0636\u064A (10):</label><input type=\"number\" id=\"modalOldRevision\" min=\"0\" max=\"10\" value=\"").concat((_d = record.oldRevision) !== null && _d !== void 0 ? _d : 0, "\"></div>\n      <div class=\"form-group fifth-hide-on-class\"><label>\u0645\u0642\u0631\u0631 \u0627\u0644\u0645\u0627\u0636\u064A \u0627\u0644\u064A\u0648\u0645 <span style=\"color:var(--danger-color);\">*</span>:</label><input id=\"modalOldTopicToday\" value=\"").concat(String(record.oldTopicToday || record.oldTopicText || '').replace(/"/g, '&quot;'), "\"></div>\n      <div class=\"form-group fifth-hide-on-class\"><label>\u0645\u0642\u0631\u0631 \u0627\u0644\u0645\u0627\u0636\u064A \u0627\u0644\u0630\u064A \u062A\u0645 \u062A\u0633\u0645\u064A\u0639\u0647 <span style=\"color:var(--danger-color);\">*</span>:</label><input id=\"modalOldTopicRecited\" value=\"").concat(String(record.oldTopicRecited || '').replace(/"/g, '&quot;'), "\"></div>\n      <div class=\"form-group\"><label>\u0627\u0644\u062A\u0644\u0627\u0648\u0629 (10):</label><input type=\"number\" id=\"modalRecitation\" min=\"0\" max=\"10\" value=\"").concat((_e = record.recitation) !== null && _e !== void 0 ? _e : 0, "\"></div>\n      <div class=\"form-group\"><label>\u0645\u0642\u0631\u0631 \u0627\u0644\u062A\u0644\u0627\u0648\u0629 \u0627\u0644\u064A\u0648\u0645 <span style=\"color:var(--danger-color);\">*</span>:</label><input id=\"modalRecitationTopicToday\" value=\"").concat(String(record.recitationTopicToday || record.recitationTopic || '').replace(/"/g, '&quot;'), "\"></div>\n      <div class=\"form-group\"><label>\u0645\u0642\u0631\u0631 \u0627\u0644\u062A\u0644\u0627\u0648\u0629 \u0627\u0644\u0630\u064A \u062A\u0645 \u062A\u0633\u0645\u064A\u0639\u0647 <span style=\"color:var(--danger-color);\">*</span>:</label><input id=\"modalRecitationTopicRecited\" value=\"").concat(String(record.recitationTopicRecited || '').replace(/"/g, '&quot;'), "\"></div>\n      <div class=\"form-group\"><label>\u0627\u0644\u0648\u0627\u062C\u0628 (10):</label><input type=\"number\" id=\"modalHomework\" min=\"0\" max=\"10\" value=\"").concat((_f = record.homework) !== null && _f !== void 0 ? _f : 0, "\"></div>\n      <div class=\"form-group\"><label>\uD83D\uDCD6 \u0627\u0644\u062A\u062C\u0648\u064A\u062F (10) \u2014 \u064A\u064F\u0636\u0627\u0641 \u0625\u0644\u0649 \u0627\u0644\u0645\u062C\u0645\u0648\u0639:</label><input type=\"number\" id=\"modalTajweed\" min=\"0\" max=\"10\" value=\"").concat((_g = record.tajweed) !== null && _g !== void 0 ? _g : 0, "\"></div>\n      <div class=\"form-group\"><label>\u0648\u0642\u062A \u0627\u0644\u062C\u062F\u064A\u062F:</label>").concat(modalTimeInputsHtml_('modalNewTime', record.newLessonTimeSeconds), "</div>\n      <div class=\"form-group\"><label>\u0648\u0642\u062A \u0627\u0644\u0645\u0627\u0636\u064A:</label>").concat(modalTimeInputsHtml_('modalOldTime', record.oldRevisionTimeSeconds), "</div>\n      <div class=\"form-group\"><label>\u0648\u0642\u062A \u0627\u0644\u062A\u0644\u0627\u0648\u0629:</label>").concat(modalTimeInputsHtml_('modalRecitationTime', record.recitationTimeSeconds), "</div>\n    </div>"), "<button type=\"button\" class=\"action-btn modal-success\" id=\"saveRecordEditBtn\">\uD83D\uDCBE \u062D\u0641\u0638 \u0627\u0644\u062A\u0639\u062F\u064A\u0644</button>\n     <button type=\"button\" class=\"action-btn modal-cancel\" id=\"cancelRecordEditBtn\">\u0625\u0644\u063A\u0627\u0621</button>");
             resetBehaviorState('modal', record.behaviorReasons || {});
             document.getElementById('saveRecordEditBtn').onclick = function () { return __awaiter(_this, void 0, void 0, function () {
                 var dateISO, getVal, newTopicToday, newTopicRecited, oldTopicToday, oldTopicRecited, recitationTopicToday, recitationTopicRecited, newTopicsChanged, oldTopicsChanged, recitationTopicsChanged, fifth, values, dayNames, updatedRecord, newId, idx, e_28;
@@ -4184,7 +4221,7 @@ function editRecord(id) {
 
                             if (values.some(function (v, i) { var originals = fifth ? [record.attendance, record.behavior, record.recitation, record.homework, record.tajweed] : [record.attendance, record.behavior, record.newLesson, record.oldRevision, record.recitation, record.homework, record.tajweed]; var originalValue = originals[i]; var baseline = originalValue == null ? 0 : originalValue; return String(v) !== String(baseline) && (v === '' || !isFinite(Number(v)) || Number(v) < 0 || Number(v) > 10); })) { return [2 /*return*/, showSiteError('الدرجة التي تعدّلها يجب أن تكون بين 0 و10.')]; }
                             var scoreForEdit = function (value, original) { var baseline = original == null ? 0 : original; return String(value) === String(baseline) ? original : clampGrade(value); }; dayNames = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-                            updatedRecord = __assign(__assign({}, record), { dateISO: dateISO, dayName: dayNames[new Date(dateISO + 'T00:00:00').getDay()], recitationTopicToday: recitationTopicToday, recitationTopicRecited: recitationTopicRecited, recitationTopic: recitationTopicToday, oldTopicToday: fifth ? '' : oldTopicToday, oldTopicRecited: fifth ? '' : oldTopicRecited, newTopicToday: fifth ? '' : newTopicToday, newTopicRecited: fifth ? '' : newTopicRecited, oldTopicText: fifth ? '' : oldTopicToday, newTopicText: fifth ? '' : newTopicToday, attendance: scoreForEdit(values[0], record.attendance), behavior: scoreForEdit(values[1], record.behavior), behaviorReasons: __assign({}, (dailyBehaviorState.modal || {})), behaviorReasonsText: dailyBehaviorSummaryText('modal'), newLesson: fifth ? 0 : scoreForEdit(values[2], record.newLesson), oldRevision: fifth ? 0 : scoreForEdit(values[3], record.oldRevision), recitation: fifth ? scoreForEdit(values[2], record.recitation) : scoreForEdit(values[4], record.recitation), homework: fifth ? scoreForEdit(values[3], record.homework) : scoreForEdit(values[5], record.homework), tajweed: fifth ? scoreForEdit(values[4], record.tajweed) : scoreForEdit(values[6], record.tajweed), newLessonTimeSeconds: Number(record.newLessonTimeSeconds || 0), oldRevisionTimeSeconds: Number(record.oldRevisionTimeSeconds || 0), recitationTimeSeconds: Number(record.recitationTimeSeconds || 0), recitation1: 0, recitation2: 0, recitation3: 0, recitation4: 0 });
+                            updatedRecord = __assign(__assign({}, record), { dateISO: dateISO, dayName: dayNames[new Date(dateISO + 'T00:00:00').getDay()], recitationTopicToday: recitationTopicToday, recitationTopicRecited: recitationTopicRecited, recitationTopic: recitationTopicToday, oldTopicToday: fifth ? '' : oldTopicToday, oldTopicRecited: fifth ? '' : oldTopicRecited, newTopicToday: fifth ? '' : newTopicToday, newTopicRecited: fifth ? '' : newTopicRecited, oldTopicText: fifth ? '' : oldTopicToday, newTopicText: fifth ? '' : newTopicToday, attendance: scoreForEdit(values[0], record.attendance), behavior: scoreForEdit(values[1], record.behavior), behaviorReasons: __assign({}, (dailyBehaviorState.modal || {})), behaviorReasonsText: dailyBehaviorSummaryText('modal'), newLesson: fifth ? 0 : scoreForEdit(values[2], record.newLesson), oldRevision: fifth ? 0 : scoreForEdit(values[3], record.oldRevision), recitation: fifth ? scoreForEdit(values[2], record.recitation) : scoreForEdit(values[4], record.recitation), homework: fifth ? scoreForEdit(values[3], record.homework) : scoreForEdit(values[5], record.homework), tajweed: fifth ? scoreForEdit(values[4], record.tajweed) : scoreForEdit(values[6], record.tajweed), newLessonTimeSeconds: modalTimeSecs_('modalNewTime', record.newLessonTimeSeconds), oldRevisionTimeSeconds: modalTimeSecs_('modalOldTime', record.oldRevisionTimeSeconds), recitationTimeSeconds: modalTimeSecs_('modalRecitationTime', record.recitationTimeSeconds), recitation1: 0, recitation2: 0, recitation3: 0, recitation4: 0 });
                             updatedRecord.updatedAt = new Date().toISOString();
                             newId = dailyStableRecordId_(record.studentId || dailyStudentId_(record.studentName, record.className), record.className, dateISO);
                             updatedRecord.id = newId;
@@ -4289,7 +4326,7 @@ function renderClassStatusTable() {
         else {
             actionBtn = "<div style=\"display:flex;flex-direction:column;gap:5px;align-items:flex-start;\">\n        <strong style=\"color:var(--primary-color);\">\u062A\u0645 \u062A\u0633\u062C\u064A\u0644: ".concat(recordedCount, " \u0645\u0646 ").concat(totalCount, "</strong>\n        <span style=\"color:#a04000;font-weight:bold;\">\u0645\u062A\u0628\u0642\u064A: ").concat(unrecorded.length, "</span>\n        <button type=\"button\" class=\"action-btn btn-warning\" style=\"padding:4px 10px;font-size:.82em;min-width:auto;\" onclick=\"showUnrecordedStudents('").concat(cName, "', '").concat(dateVal, "')\">\u0639\u0631\u0636 \u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062C\u0644 (").concat(unrecorded.length, ") \uD83D\uDC41\uFE0F</button>\n      </div>");
         }
-        tbody.innerHTML += "\n      <tr>\n        <td style=\"font-weight:bold;color:var(--primary-dark);\">".concat(cName, "</td>\n        <td><strong>").concat(totalCount, "</strong></td>\n        <td style=\"color:var(--primary-color);font-weight:900;font-size:1.08em;\">").concat(recordedCount, "</td>\n        <td>").concat(statusBadge, "</td>\n        <td>").concat(actionBtn, "</td>\n      </tr>\n    ");
+        tbody.innerHTML += "\n      <tr>\n        <td style=\"font-weight:bold;color:var(--primary-dark);\">".concat(escapeHtml(cName), "</td>\n        <td><strong>").concat(totalCount, "</strong></td>\n        <td style=\"color:var(--primary-color);font-weight:900;font-size:1.08em;\">").concat(recordedCount, "</td>\n        <td>").concat(statusBadge, "</td>\n        <td>").concat(actionBtn, "</td>\n      </tr>\n    ");
     });
     // ملخص سريع أعلى الجدول: يتحدث فور وصول سجل جديد من أي جهاز.
     var summary = document.getElementById('classStatusLiveSummary');
@@ -4873,11 +4910,11 @@ function renderWeeklySheetTable() {
             { key: 'recitationRecitationCount', label: 'مرات تسميع التلاوة', read: function (r) { return displayRecordedValue(r.recitationRecitationCount); } }
         ]
     });
-    var tailColumns = [
+    var tailColumns = fifth ? [] : [
         { key: 'homework', label: 'الواجب / 10', read: function (r) { return r.homework == null ? 0 : r.homework; } },
-        { key: 'tajweed', label: 'التجويد / 10', read: function (r) { return r.tajweed == null ? 0 : r.tajweed; } },
-        { key: 'total', label: 'المجموع', read: function (r) { return "".concat(getDailyTotal(r), " / ").concat(getDailyMax(selectedClass)); } }
+        { key: 'tajweed', label: 'التجويد / 10', read: function (r) { return r.tajweed == null ? 0 : r.tajweed; } }
     ];
+    tailColumns.push({ key: 'total', label: 'المجموع', read: function (r) { return "".concat(getDailyTotal(r), " / ").concat(getDailyRecordMax(r)); } });
     var groupedColumns = studyGroups.reduce(function (all, group) { return all.concat(group.columns); }, []);
     var columns = fixedColumns.concat(groupedColumns, tailColumns);
     var headers = ['التاريخ', 'اليوم', 'اسم الطالب/الطالبة'];
@@ -5097,8 +5134,6 @@ function getStudentGradeColorClass(value, maxValue) {
     return 'grade-red';
 }
 function renderTopStudents() {
-    if (typeof renderBehaviorTopStudents === 'function')
-        renderBehaviorTopStudents();
     if (shouldDeferHeavyRender_(['top-students', 'topStudents'])) return;
     var container = document.getElementById('topStudentsClasses');
     var titleEl = document.getElementById('topStudentsPeriodTitle');
@@ -5145,83 +5180,10 @@ function renderTopStudents() {
         var rows = topThree.length ? topThree.map(function (student, index) {
             var rankIcon = index === 0 ? '🥇' : index === 1 ? '🥈' : '🥉';
             var tajweedPercent = ((student.tajweedAverage / 10) * 100).toFixed(1);
-            return "\n        <div class=\"top-student-row\">\n          <div class=\"top-student-rank\">".concat(rankIcon, "</div>\n          <div>\n            <div class=\"top-student-name\">").concat(student.name, "</div>\n            <div class=\"top-student-meta\">\n              \u0645\u062A\u0648\u0633\u0637 \u0627\u0644\u062F\u0631\u062C\u0627\u062A: ").concat(student.average.toFixed(1), " / ").concat(getDailyMax(className), "\n              \u2014 \u0627\u0644\u062A\u062C\u0648\u064A\u062F: ").concat(student.tajweedAverage.toFixed(1), " / 10 (").concat(tajweedPercent, "%)\n            </div>\n          </div>\n          <div class=\"top-student-score\">").concat(student.average.toFixed(1), "</div>\n        </div>\n      ");
+            var tajweedMeta = isFifthClass(className) ? "" : "\n              — التجويد: ".concat(student.tajweedAverage.toFixed(1), " / 10 (").concat(tajweedPercent, "%)\n            ");
+            return "\n        <div class=\"top-student-row\">\n          <div class=\"top-student-rank\">".concat(rankIcon, "</div>\n          <div>\n            <div class=\"top-student-name\">").concat(student.name, "</div>\n            <div class=\"top-student-meta\">\n              \u0645\u062A\u0648\u0633\u0637 \u0627\u0644\u062F\u0631\u062C\u0627\u062A: ").concat(student.average.toFixed(1), " / ").concat(getDailyMax(className)).concat(tajweedMeta, "</div>\n          </div>\n          <div class=\"top-student-score\">").concat(student.average.toFixed(1), "</div>\n        </div>\n      ");
         }).join('') : '<div class="top-student-empty">لا يوجد طلاب مسجلون في هذا الفصل.</div>';
-        container.innerHTML += "\n      <div class=\"top-student-card\">\n        <h4>\uD83D\uDCDA ".concat(className, "</h4>\n        ").concat(rows, "\n      </div>\n    ");
-    });
-}
-function getBehaviorTopPeriod() {
-    var active = document.querySelector('#top-students-tab .behavior-top-switcher .top-period-btn.active');
-    return active && active.textContent.includes('الشهر') ? 'month' : 'week';
-}
-function switchBehaviorTopPeriod(period, event) {
-    document.querySelectorAll('#top-students-tab .behavior-top-switcher .top-period-btn').forEach(function (btn) { return btn.classList.remove('active'); });
-    if (event && event.currentTarget)
-        event.currentTarget.classList.add('active');
-    document.querySelectorAll('#top-students-tab [id^="behavior-top-period-"]').forEach(function (panel) { return panel.classList.add('hidden'); });
-    var panel = document.getElementById("behavior-top-period-".concat(period));
-    if (panel)
-        panel.classList.remove('hidden');
-    renderBehaviorTopStudents();
-}
-function getBehaviorTopPeriodDates() {
-    var _a, _b, _c;
-    var period = getBehaviorTopPeriod();
-    var weekEl = document.getElementById('behaviorTopWeekDate');
-    var monthEl = document.getElementById('behaviorTopMonth');
-    var yearEl = document.getElementById('behaviorTopYear');
-    if (period === 'week') {
-        var selectedISO = (weekEl === null || weekEl === void 0 ? void 0 : weekEl.value) || getISODateOnly(new Date());
-        var selected = new Date(selectedISO + 'T00:00:00');
-        var day = selected.getDay();
-        var start = new Date(selected);
-        start.setDate(selected.getDate() - day);
-        var dates = [];
-        for (var i = 0; i < 7; i++) {
-            var d = new Date(start);
-            d.setDate(start.getDate() + i);
-            dates.push(getISODateOnly(d));
-        }
-        return { period: period, dates: dates, title: "أوائل السلوك للأسبوع (".concat(dates[0], " إلى ").concat(dates[6], ")") };
-    }
-    var month = Number((_a = monthEl === null || monthEl === void 0 ? void 0 : monthEl.value) !== null && _a !== void 0 ? _a : new Date().getMonth());
-    var year = Number((_b = yearEl === null || yearEl === void 0 ? void 0 : yearEl.value) !== null && _b !== void 0 ? _b : new Date().getFullYear());
-    var workingDays = getMonthWorkingDays(year, month) || [];
-    var monthName = ((_c = monthEl === null || monthEl === void 0 ? void 0 : monthEl.options[monthEl.selectedIndex]) === null || _c === void 0 ? void 0 : _c.text) || '';
-    return { period: period, dates: workingDays.map(function (w) { return w.dateISO; }), title: "أوائل السلوك لشهر ".concat(monthName, " ").concat(year) };
-}
-function renderBehaviorTopStudents() {
-    var container = document.getElementById('behaviorTopStudentsClasses');
-    var titleEl = document.getElementById('behaviorTopPeriodTitle');
-    if (!container)
-        return;
-    var _a = getBehaviorTopPeriodDates(), dates = _a.dates, title = _a.title;
-    if (titleEl)
-        titleEl.textContent = title;
-    if (!dates.length) {
-        container.innerHTML = '<div class="card-view"><div class="top-student-empty">لا توجد أيام عمل في الفترة المحددة.</div></div>';
-        return;
-    }
-    var periodRecords = dailyRecords.filter(function (r) { return r.dateISO && dates.includes(r.dateISO); });
-    container.innerHTML = '';
-    GENERAL_CLASSES.forEach(function (className) {
-        var classRecords = periodRecords.filter(function (r) { return r.className === className && r.studentName; });
-        var studentsByName = {};
-        classRecords.forEach(function (record) {
-            var name = String(record.studentName).trim();
-            if (!studentsByName[name])
-                studentsByName[name] = { name: name, behaviorTotal: 0, recordsCount: 0 };
-            studentsByName[name].behaviorTotal += Number(record.behavior || 0);
-            studentsByName[name].recordsCount += 1;
-        });
-        var ranked = Object.keys(studentsByName).map(function (name) { return studentsByName[name]; }).sort(function (a, b) {
-            if (b.behaviorTotal !== a.behaviorTotal)
-                return b.behaviorTotal - a.behaviorTotal;
-            return a.name.localeCompare(b.name, 'ar');
-        });
-        var top = ranked[0];
-        var rows = top ? '<div class="behavior-top-winner"><div class="behavior-top-medal">🥇</div><div class="behavior-top-winner-content"><div class="behavior-top-label">الطالب الأعلى سلوكًا</div><div class="behavior-top-name">' + top.name + '</div><div class="behavior-top-total">مجموع السلوك: <strong>' + top.behaviorTotal + '</strong> / ' + (dates.length * 10) + '</div><div class="behavior-top-days">عدد الأيام المسجلة: ' + top.recordsCount + '</div></div></div>' : '<div class="behavior-top-empty">لا توجد درجات سلوك مسجلة لهذا الفصل في الفترة المحددة.</div>';
-        container.innerHTML += "\n      <div class=\"top-student-card behavior-top-card\">\n        <h4>📚 ".concat(className, "</h4>\n        ").concat(rows, "\n      </div>\n    ");
+        container.innerHTML += "\n      <div class=\"top-student-card\">\n        <h4>\uD83D\uDCDA ".concat(escapeHtml(className), "</h4>\n        ").concat(rows, "\n      </div>\n    ");
     });
 }
 function switchManagerClass(className, event) {
@@ -5248,7 +5210,7 @@ function renderManagerView() {
         var mgrFifth = isFifthClass(currentManagerClass);
         dailyClassRecs.forEach(function (r) {
             var _a, _b, _c, _d, _e, _f, _g;
-            tDaily.innerHTML += "<tr>\n        <td>".concat(r.dateISO, "</td><td>").concat(r.teacherName, "</td><td style=\"font-weight:bold;\">").concat(r.studentName, "</td>\n        <td>").concat((_a = r.attendance) !== null && _a !== void 0 ? _a : 0, "</td><td>").concat((_b = r.behavior) !== null && _b !== void 0 ? _b : 0).concat(r.behaviorReasonsText ? " <span class=\"behavior-reason-icon\" title=\"\u0639\u0631\u0636 \u0633\u0628\u0628 \u0627\u0644\u062E\u0635\u0645\" onclick=\"showBehaviorReasons('".concat(String(r.behaviorReasonsText).replace(/'/g, "\\'"), "')\">\u2139\uFE0F</span>") : '', "</td><td class=\"fifth-hide-on-class\">").concat((_c = r.newLesson) !== null && _c !== void 0 ? _c : 0, "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#e67e22;\">").concat(r.newTopicToday || r.newTopicText || '-', "</td><td class=\"fifth-hide-on-class\">").concat(r.newTopicRecited || '-', "</td><td class=\"fifth-hide-on-class\">").concat((_d = r.oldRevision) !== null && _d !== void 0 ? _d : 0, "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#27ae60;\">").concat(r.oldTopicToday || r.oldTopicText || '-', "</td><td class=\"fifth-hide-on-class\">").concat(r.oldTopicRecited || '-', "</td><td>").concat((_e = r.recitation) !== null && _e !== void 0 ? _e : 0, "</td>\n        <td style=\"color:var(--primary-color);\">").concat(r.recitationTopicToday || r.recitationTopic || '-', "</td><td style=\"color:#7d3c98;\">").concat(r.recitationTopicRecited || '-', "</td><td>").concat((_f = r.homework) !== null && _f !== void 0 ? _f : 0, "</td>\n        <td class=\"tajweed-cell\">").concat((_g = r.tajweed) !== null && _g !== void 0 ? _g : 0).concat(Number(r.tajweed || 0) >= 9 ? " \u2605" : "", "</td>\n        <td><strong style=\"color:var(--primary-dark);\">").concat(getDailyTotal(r), "</strong> / ").concat(getDailyMax(r.className), "</td>\n      </tr>");
+            tDaily.innerHTML += "<tr>\n        <td>".concat(r.dateISO, "</td><td>").concat(escapeHtml(r.teacherName), "</td><td style=\"font-weight:bold;\">").concat(escapeHtml(r.studentName), "</td>\n        <td>").concat((_a = r.attendance) !== null && _a !== void 0 ? _a : 0, "</td><td>").concat((_b = r.behavior) !== null && _b !== void 0 ? _b : 0).concat(r.behaviorReasonsText ? " <span class=\"behavior-reason-icon\" title=\"\u0639\u0631\u0636 \u0633\u0628\u0628 \u0627\u0644\u062E\u0635\u0645\" onclick=\"showBehaviorReasons('".concat(String(r.behaviorReasonsText).replace(/'/g, "\\'"), "')\">\u2139\uFE0F</span>") : '', "</td><td class=\"fifth-hide-on-class\">").concat((_c = r.newLesson) !== null && _c !== void 0 ? _c : 0, "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#e67e22;\">").concat(escapeHtml(r.newTopicToday) || escapeHtml(r.newTopicText) || '-', "</td><td class=\"fifth-hide-on-class\">").concat(escapeHtml(r.newTopicRecited) || '-', "</td><td class=\"fifth-hide-on-class\">").concat((_d = r.oldRevision) !== null && _d !== void 0 ? _d : 0, "</td>\n        <td class=\"fifth-hide-on-class\" style=\"color:#27ae60;\">").concat(escapeHtml(r.oldTopicToday) || escapeHtml(r.oldTopicText) || '-', "</td><td class=\"fifth-hide-on-class\">").concat(escapeHtml(r.oldTopicRecited) || '-', "</td><td>").concat((_e = r.recitation) !== null && _e !== void 0 ? _e : 0, "</td>\n        <td style=\"color:var(--primary-color);\">").concat(escapeHtml(r.recitationTopicToday) || escapeHtml(r.recitationTopic) || '-', "</td><td style=\"color:#7d3c98;\">").concat(escapeHtml(r.recitationTopicRecited) || '-', "</td><td class=\"fifth-hide-on-class\">").concat((_f = r.homework) !== null && _f !== void 0 ? _f : 0, "</td>\n        <td class=\"tajweed-cell fifth-hide-on-class\">").concat((_g = r.tajweed) !== null && _g !== void 0 ? _g : 0).concat(Number(r.tajweed || 0) >= 9 ? " \u2605" : "", "</td>\n        <td><strong style=\"color:var(--primary-dark);\">").concat(getDailyTotal(r), "</strong> / ").concat(getDailyRecordMax(r), "</td>\n      </tr>");
         });
     }
     var tWeekly = document.querySelector('#mgrWeeklyTable tbody');
@@ -5429,7 +5391,7 @@ function renderClassCards() {
             });
             studentsHtml += '</div>';
         }
-        container.innerHTML += "\n      <div class=\"class-box\">\n        <h4>\uD83C\uDFEB ".concat(cName, " <span style=\"font-size:0.8em; color:var(--accent-gold-dark);\">(").concat(classStudents.length, " \u0637\u0627\u0644\u0628)</span></h4>\n        <div class=\"teachers-tag-list\">\n          <div><strong>\u0627\u0644\u0645\u0639\u0644\u0645 \u0627\u0644\u0631\u0626\u064A\u0633\u064A:</strong> ").concat(primaryTeachers.length > 0 ? primaryTeachers.join('، ') : 'غير محدد', "</div>\n          <div><strong>\u0627\u0644\u0645\u0639\u0644\u0645 \u0627\u0644\u0645\u0633\u0627\u0639\u062F:</strong> ").concat(assistantTeachers.length > 0 ? assistantTeachers.join('، ') : 'غير محدد', "</div>\n        </div>\n        <hr style=\"border:0; border-top:1px dashed #eee; margin:8px 0;\">\n        ").concat(studentsHtml, "\n      </div>\n    ");
+        container.innerHTML += "\n      <div class=\"class-box\">\n        <h4>\uD83C\uDFEB ".concat(escapeHtml(cName), " <span style=\"font-size:0.8em; color:var(--accent-gold-dark);\">(").concat(classStudents.length, " \u0637\u0627\u0644\u0628)</span></h4>\n        <div class=\"teachers-tag-list\">\n          <div><strong>\u0627\u0644\u0645\u0639\u0644\u0645 \u0627\u0644\u0631\u0626\u064A\u0633\u064A:</strong> ").concat(primaryTeachers.length > 0 ? primaryTeachers.join('، ') : 'غير محدد', "</div>\n          <div><strong>\u0627\u0644\u0645\u0639\u0644\u0645 \u0627\u0644\u0645\u0633\u0627\u0639\u062F:</strong> ").concat(assistantTeachers.length > 0 ? assistantTeachers.join('، ') : 'غير محدد', "</div>\n        </div>\n        <hr style=\"border:0; border-top:1px dashed #eee; margin:8px 0;\">\n        ").concat(studentsHtml, "\n      </div>\n    ");
     });
 }
 function editStudent(id) {
@@ -5601,7 +5563,7 @@ function renderStudentsTable() {
     var visibleStudents = (studentsData || []).filter(function (student) { return student && ALL_CLASSES.includes(teacherClassNormalize_(student.className)); });
     var sortedStudents = __spreadArray([], __read(visibleStudents), false).sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
     sortedStudents.forEach(function (s) {
-        tbody.innerHTML += "<tr> <td style=\"font-weight:bold;\">".concat(s.name, "</td> <td>").concat(s.className, "</td> <td> <button type=\"button\" class=\"action-btn btn-edit\" style=\"padding:3px 8px; min-width:auto;\" onclick=\"editStudent('").concat(s.id, "')\">\u062A\u0639\u062F\u064A\u0644</button> <button type=\"button\" class=\"action-btn btn-danger\" style=\"padding:3px 8px; min-width:auto;\" onclick=\"deleteStudent('").concat(s.id, "')\">\u062D\u0630\u0641</button> </td> </tr>");
+        tbody.innerHTML += "<tr> <td style=\"font-weight:bold;\">".concat(escapeHtml(s.name), "</td> <td>").concat(escapeHtml(s.className), "</td> <td> <button type=\"button\" class=\"action-btn btn-edit\" style=\"padding:3px 8px; min-width:auto;\" onclick=\"editStudent('").concat(s.id, "')\">\u062A\u0639\u062F\u064A\u0644</button> <button type=\"button\" class=\"action-btn btn-danger\" style=\"padding:3px 8px; min-width:auto;\" onclick=\"deleteStudent('").concat(s.id, "')\">\u062D\u0630\u0641</button> </td> </tr>");
     });
     renderStudentCodesTable();
 }
@@ -5637,7 +5599,7 @@ function renderStudentCodesTable() {
         return;
     }
     sortedStudents.forEach(function (s) {
-        tbody.innerHTML += "<tr>\n      <td style=\"font-weight:bold;\">".concat(s.name, "</td>\n      <td>").concat(s.className, "</td>\n      <td><span class=\"badge badge-blue\" style=\"font-size:.95em;letter-spacing:2px;\">").concat(s.loginCode || '—', "</span></td>\n    </tr>");
+        tbody.innerHTML += "<tr>\n      <td style=\"font-weight:bold;\">".concat(escapeHtml(s.name), "</td>\n      <td>").concat(escapeHtml(s.className), "</td>\n      <td><span class=\"badge badge-blue\" style=\"font-size:.95em;letter-spacing:2px;\">").concat(s.loginCode || '—', "</span></td>\n    </tr>");
     });
 }
 function generateMissingStudentCodes() {
@@ -5793,7 +5755,7 @@ function renderTeachersTable() {
             actions = '<button type="button" class="action-btn btn-edit" style="padding:3px 8px; min-width:auto;" onclick="editTeacher(\'' + t.id + '\')">تعديل</button> <button type="button" class="action-btn btn-danger" style="padding:3px 8px; min-width:auto;" onclick="deleteTeacher(\'' + t.id + '\')">حذف</button>';
         }
         var classLabel = archived ? 'سجل محفوظ غير مدعوم' : String(t.assignedClass || '');
-        tbody.innerHTML += '<tr><td style="font-weight:bold;">' + t.username + '</td><td>' + t.password + '</td><td>' + classLabel + '</td><td>' + t.center + '</td><td>' + actions + '</td></tr>';
+        tbody.innerHTML += '<tr><td style="font-weight:bold;">' + escapeHtml(t.username) + '</td><td>' + t.password + '</td><td>' + classLabel + '</td><td>' + t.center + '</td><td>' + actions + '</td></tr>';
     });
 }
 function deleteTeacher(id) {
@@ -5872,7 +5834,7 @@ function updateNotesStudentList() {
     var current = studentSel.value;
     var students = studentsData.filter(function (s) { return s.className === className; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
     studentSel.innerHTML = students.length
-        ? students.map(function (st) { return "<option value=\"".concat(st.name, "\">").concat(st.name, "</option>"); }).join('')
+        ? students.map(function (st) { return "<option value=\"".concat(escapeHtml(st.name), "\">").concat(escapeHtml(st.name), "</option>"); }).join('')
         : '<option value="">لا توجد أسماء مسجلة في هذا الصف</option>';
     if (students.some(function (st) { return st.name === current; }))
         studentSel.value = current;
@@ -5968,7 +5930,7 @@ function renderNotesTable() {
         return;
     var q = (((_a = document.getElementById('searchNotes')) === null || _a === void 0 ? void 0 : _a.value) || '').trim().toLowerCase();
     var visible = notesData.filter(canAccessNote).filter(function (n) { return !q || "".concat(n.studentName, " ").concat(n.className, " ").concat(n.text).toLowerCase().includes(q); }).sort(function (a, b) { return String(b.dateISO).localeCompare(String(a.dateISO)); });
-    tbody.innerHTML = visible.length ? visible.map(function (n) { return "\n    <tr>\n      <td>".concat(n.dateISO || '-', "</td>\n      <td>").concat(n.className || '-', "</td>\n      <td style=\"font-weight:bold;\">").concat(n.studentName || '-', "</td>\n      <td style=\"text-align:right;white-space:pre-wrap;\">").concat(String(n.text || '-').replace(/</g, '&lt;'), "</td>\n      <td>").concat(n.teacherName || '-', "</td>\n      <td><button type=\"button\" class=\"action-btn btn-danger\" style=\"min-width:90px;padding:6px 10px;\" onclick=\"deleteNote('").concat(String(n.id).replace(/'/g, "\\'"), "')\">\uD83D\uDDD1\uFE0F \u062D\u0630\u0641</button></td>\n    </tr>"); }).join('') : '<tr><td colspan="6" style="padding:25px;color:#777;">لا توجد ملاحظات مسجلة.</td></tr>';
+    tbody.innerHTML = visible.length ? visible.map(function (n) { return "\n    <tr>\n      <td>".concat(n.dateISO || '-', "</td>\n      <td>").concat(escapeHtml(n.className) || '-', "</td>\n      <td style=\"font-weight:bold;\">").concat(escapeHtml(n.studentName) || '-', "</td>\n      <td style=\"text-align:right;white-space:pre-wrap;\">").concat(String(n.text || '-').replace(/</g, '&lt;'), "</td>\n      <td>").concat(escapeHtml(n.teacherName) || '-', "</td>\n      <td><button type=\"button\" class=\"action-btn btn-danger\" style=\"min-width:90px;padding:6px 10px;\" onclick=\"deleteNote('").concat(String(n.id).replace(/'/g, "\\'"), "')\">\uD83D\uDDD1\uFE0F \u062D\u0630\u0641</button></td>\n    </tr>"); }).join('') : '<tr><td colspan="6" style="padding:25px;color:#777;">لا توجد ملاحظات مسجلة.</td></tr>';
 }
 /* ================= دوال النسخ الاحتياطي والاستعادة ================= */
 /* -------- أدوات مساعدة عامة لتصدير/استيراد الإكسل -------- */
@@ -7611,3 +7573,12 @@ function tajweedStar(type, tajweed, totalDays) {
         return '';
     return (score / (total * 10)) >= 0.70 ? ' ⭐' : '';
 }
+
+/* إصلاح: شريط تاريخ الرصد كان يختفي لو خانة الفصل لسه ما اتحمّلتش وقت تطبيق الصلاحية. */
+(function(){
+  function refresh_(){try{if(typeof window.applyDailyDateEditPermission_==='function')window.applyDailyDateEditPermission_();}catch(e){}}
+  function wire_(){var sel=document.getElementById('dailyClassSelect');if(sel&&!sel.__majdPermWired){sel.__majdPermWired=true;sel.addEventListener('change',refresh_);}refresh_();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire_);else wire_();
+  window.addEventListener('load',function(){[0,800,2500,6000].forEach(function(ms){setTimeout(refresh_,ms);});});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){refresh_();setTimeout(refresh_,1200);}});
+})();
