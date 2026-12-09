@@ -36,15 +36,19 @@
     try{ if(typeof renderDailyTable==='function') renderDailyTable(); }catch(e){}
     try{ if(typeof populateWeeks==='function') populateWeeks(); }catch(e){}
   }
+  function syncDailyDatePickerV10_(iso){
+    var picker=document.getElementById('v10DailyDatePicker');
+    if(picker && iso && String(iso).length===10) picker.value=iso;
+  }
   window.v10SetDailyDate=function(delta){
     var input=document.getElementById('recordDate'); if(!input)return;
     var d=dateObjV10(currentDailyDateV10()); d.setDate(d.getDate()+Number(delta||0)); input.value=isoLocalV10(d);
-    resetDailyEntryV10(); updateDailyDateUIV10();
+    resetDailyEntryV10(); updateDailyDateUIV10(); syncDailyDatePickerV10_(input.value);
     var note=document.getElementById('v10DailyDateStatus'); if(note) note.textContent='اليوم المحدد للرصد: '+input.value+' — '+dayNameV10(input.value)+' (كل يوم منفصل عن الآخر)';
   };
   window.v10GoDailyToday=function(){
     var input=document.getElementById('recordDate'); if(!input)return;
-    input.value=isoLocalV10(new Date()); resetDailyEntryV10(); updateDailyDateUIV10();
+    input.value=isoLocalV10(new Date()); resetDailyEntryV10(); updateDailyDateUIV10(); syncDailyDatePickerV10_(input.value);
     var note=document.getElementById('v10DailyDateStatus'); if(note) note.textContent='اليوم المحدد للرصد: '+input.value+' — '+dayNameV10(input.value)+' (كل يوم منفصل عن الآخر)';
   };
   function installDailyBar(){
