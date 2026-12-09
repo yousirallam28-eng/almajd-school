@@ -343,6 +343,22 @@
       return c;
     });
   }
+  /* الصلاحيات المشتركة للرجوع بالتاريخ: سجل يقرأه كل الموظفين لأن حساب المدير مقصور على المدير. */
+  async function loadSharedDailyDatePermissions() {
+    try {
+      var r = await request('list', { collection: 'appControl', filters: [{ field: 'id', op: '==', value: 'dailyDatePermissions' }], limit: 5 });
+      var rows = Array.isArray(r && r.records) ? r.records : [];
+      var rec = rows.filter(function (x) { return String((x && x.id) || '') === 'dailyDatePermissions'; })[0];
+      var perms = rec && rec.permissions;
+      w.__majdDailyDatePerms = (perms && typeof perms === 'object' && !Array.isArray(perms)) ? perms : {};
+    } catch (e) {
+      if (!w.__majdDailyDatePerms || typeof w.__majdDailyDatePerms !== 'object') w.__majdDailyDatePerms = {};
+    }
+    try { if (typeof w.applyDailyDateEditPermission_ === 'function') w.applyDailyDateEditPermission_(); } catch (_) {}
+    return w.__majdDailyDatePerms;
+  }
+  w.loadSharedDailyDatePermissions = loadSharedDailyDatePermissions;
+
   async function hydrateMain() {
     var names = ['students', 'dailyRecords', 'shariaGrades', 'notes', 'results', 'payments'];
     if (w.currentTeacher && (w.currentTeacher.role === 'admin' || w.currentTeacher.isAdmin || w.currentTeacher.username === 'admin')) names.push('teachers');
@@ -354,6 +370,7 @@
     w.notesData = map.notes || [];
     w.resultsData = map.results || [];
     w.teachersData = map.teachers || (w.currentTeacher ? [Object.assign({}, w.currentTeacher)] : []);
+    await loadSharedDailyDatePermissions();
     try { memoryStorage.setItem('studentsData', JSON.stringify(w.studentsData)); memoryStorage.setItem('dailyRecords', JSON.stringify(w.dailyRecords)); memoryStorage.setItem('shariaGradesData', JSON.stringify(w.shariaGradesData)); memoryStorage.setItem('notesData', JSON.stringify(w.notesData)); memoryStorage.setItem('resultsData', JSON.stringify(w.resultsData)); memoryStorage.setItem('teachersData', JSON.stringify(w.teachersData)); } catch (_) {}
   }
   function setLoadStatus(rootId, text, isError) {
