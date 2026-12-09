@@ -1318,6 +1318,13 @@ function getDailyDateEditPermissions_() {
     if (raw && typeof raw === 'object') {
         Object.keys(raw).forEach(function (k) { result[k] = raw[k] === true; });
     }
+    /* المدرس لا يستطيع قراءة حساب المدير، فتصل الصلاحية إليه من نسخة مشتركة يقرأها كل الموظفين. */
+    var shared = (typeof window !== 'undefined') ? window.__majdDailyDatePerms : null;
+    if (shared && typeof shared === 'object') {
+        Object.keys(shared).forEach(function (k) {
+            if (!Object.prototype.hasOwnProperty.call(result, k)) result[k] = shared[k] === true;
+        });
+    }
     return result;
 }
 function isDailyDateEditAllowedForClass_(className) {
@@ -1372,13 +1379,39 @@ function setDailyDateEditPermission_(className, allowed) {
     try { memoryStorage.setItem('teachersData', JSON.stringify(teachersData)); } catch (_) {}
     try { persistentAuthStorage.setItem('currentTeacher', JSON.stringify(currentTeacher)); } catch (_) {}
     renderDailyDateEditPermissions_();
+    try { applyDailyDateEditPermission_(); } catch (_) {}
     if (localIsAvailable()) {
         window.MajdLocalDataAPI.collection('teachers').doc(String(adminTeacher.id)).set({ dailyDateEditPermissions: permissions, updatedAt: adminTeacher.updatedAt }, { merge: true })
-            .then(function () { showMessage('daily-date-permission-msg', 'تم حفظ صلاحية الفصل: ' + className, 'success'); })
+            .then(function () { return saveSharedDailyDatePermissions_(permissions); })
+            .then(function () {
+                showMessage('daily-date-permission-msg', 'تم حفظ صلاحية الفصل: ' + className + (allowed ? ' — المعلم في هذا الفصل يرى خانة تاريخ الرصد.' : ' — المعلم في هذا الفصل يرى اليوم الحالي فقط.'), 'success');
+            })
             .catch(function (e) { console.error(e); showMessage('daily-date-permission-msg', 'تعذر حفظ الصلاحية.', 'error'); });
     } else {
         showMessage('daily-date-permission-msg', 'تم حفظ الصلاحية على الجهاز.', 'success');
     }
+}
+
+/* حساب المدير غير مقروء للمعلمين، فيُحفظ ملخص الصلاحيات في سجل مشترك (appControl) يقرأه كل الموظفين. */
+function saveSharedDailyDatePermissions_(permissions) {
+    var snapshot = {};
+    Object.keys(permissions || {}).forEach(function (k) { snapshot[k] = permissions[k] === true; });
+    window.__majdDailyDatePerms = snapshot;
+    if (!localIsAvailable()) return Promise.resolve(false);
+    return window.MajdLocalDataAPI.writeRecord('appControl', 'dailyDatePermissions', { id: 'dailyDatePermissions', permissions: snapshot, updatedAt: new Date().toISOString() }, { merge: true })
+        .then(function () { return true; })
+        .catch(function (e) { console.error('shared daily date permissions', e); return false; });
+}
+
+/* عند دخول المدير: إن كانت النسخة المشتركة قديمة أو ناقصة تُحدَّث من سجل المدير حتى تصل للمعلمين. */
+function syncSharedDailyDatePermissions_() {
+    if (!currentTeacher || currentTeacher.username !== 'admin') return;
+    var permissions = getDailyDateEditPermissions_();
+    var shared = window.__majdDailyDatePerms || {};
+    var keys = Object.keys(permissions);
+    var same = keys.length === Object.keys(shared).length && keys.every(function (k) { return (shared[k] === true) === (permissions[k] === true); });
+    if (same) return;
+    saveSharedDailyDatePermissions_(permissions);
 }
 
 function showAppScreen() {
@@ -1488,6 +1521,7 @@ function showAppScreen() {
         visibleDailyClass.value = classSelect.value;
     }
     applyDailyDateEditPermission_();
+    try { syncSharedDailyDatePermissions_(); } catch (_) {}
     if (isManager) {
         adminBtn.classList.remove('hidden');
         (_m = document.getElementById('payments-tab-btn')) === null || _m === void 0 ? void 0 : _m.classList.toggle('hidden', !isAdminUser);
@@ -2118,6 +2152,9 @@ function renderStudentDataAnalysis() {
 }
 
 function switchTab(tabId, event) {
+    if (tabId === 'daily-tab' && typeof window.loadSharedDailyDatePermissions === 'function') {
+        try { window.loadSharedDailyDatePermissions(); } catch (_) {}
+    }
     if (window.MajdApp && typeof window.MajdApp.loadFeature === 'function') {
         Promise.resolve(window.MajdApp.loadFeature(tabId)).catch(function (error) {
             console.error('[MajdApp] tab feature load failed', tabId, error);
